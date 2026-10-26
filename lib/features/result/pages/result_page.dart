@@ -5,17 +5,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:open_filex/open_filex.dart';
-import 'package:path_provider/path_provider.dart';
 import '../../../core/router/app_router.dart';
-import '../../../core/services/ad_service.dart';
 import '../../../core/services/device_service.dart';
 import '../../../core/utils/breakpoints.dart';
 import '../../../core/services/gallery_service.dart';
-import '../../../core/services/image_processing_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/banner_ad_widget.dart';
 import '../../../core/widgets/share_bottom_sheet.dart';
-import '../../image_processing/providers/image_view_model.dart';
+import '../providers/result_view_model.dart';
 import '../widgets/background_color_picker.dart';
 import '../widgets/background_image_picker.dart';
 
@@ -39,8 +36,6 @@ class _ResultPageState extends ConsumerState<ResultPage>
     with TickerProviderStateMixin {
   double _sliderValue = 0.5;
   bool _isComparisonMode = false;
-  Color? _backgroundColor;
-  Uint8List? _backgroundImageBytes;
   late AnimationController _celebrationController;
   late Animation<double> _scaleAnimation;
 
@@ -78,10 +73,17 @@ class _ResultPageState extends ConsumerState<ResultPage>
     super.dispose();
   }
 
+  ResultArgs get _args =>
+      (processedPath: widget.processedImagePath, imageId: widget.imageId);
+
+  ResultViewModel get _viewModel =>
+      ref.read(resultViewModelProvider(_args).notifier);
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final result = ref.watch(resultViewModelProvider(_args));
 
     return Scaffold(
       appBar: AppBar(
@@ -127,13 +129,13 @@ class _ResultPageState extends ConsumerState<ResultPage>
 
                           // Comparison view
                           _isComparisonMode
-                              ? _buildSliderComparison(context)
-                              : _buildSideBySideComparison(context),
+                              ? _buildSliderComparison(context, result)
+                              : _buildSideBySideComparison(context, result),
 
                           SizedBox(height: 20.h),
 
                           // Background selection card
-                          _buildBackgroundCard(context),
+                          _buildBackgroundCard(context, result),
 
                           SizedBox(height: 16.h),
 
@@ -249,7 +251,7 @@ class _ResultPageState extends ConsumerState<ResultPage>
     );
   }
 
-  Widget _buildBackgroundCard(BuildContext context) {
+  Widget _buildBackgroundCard(BuildContext context, ResultState result) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
@@ -281,19 +283,13 @@ class _ResultPageState extends ConsumerState<ResultPage>
           ),
           SizedBox(height: 14.h),
           BackgroundColorPicker(
-            selectedColor: _backgroundColor,
-            onColorSelected: (color) => setState(() {
-              _backgroundColor = color;
-              _backgroundImageBytes = null;
-            }),
+            selectedColor: result.backgroundColor,
+            onColorSelected: _viewModel.selectBackgroundColor,
           ),
           SizedBox(height: 14.h),
           BackgroundImagePicker(
-            selectedImageBytes: _backgroundImageBytes,
-            onImageSelected: (bytes) => setState(() {
-              _backgroundImageBytes = bytes;
-              _backgroundColor = null;
-            }),
+            selectedImageBytes: result.backgroundImageBytes,
+            onImageSelected: _viewModel.selectBackgroundImage,
           ),
         ],
       ),
@@ -306,6 +302,7 @@ class _ResultPageState extends ConsumerState<ResultPage>
     String imagePath,
     Color color,
     bool isProcessed,
+    ResultState result,
   ) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
@@ -347,8 +344,8 @@ class _ResultPageState extends ConsumerState<ResultPage>
             child: _buildImageWidget(
               imagePath,
               isProcessed,
-              bgColor: isProcessed ? _backgroundColor : null,
-              bgImageBytes: isProcessed ? _backgroundImageBytes : null,
+              bgColor: isProcessed ? result.backgroundColor : null,
+              bgImageBytes: isProcessed ? result.backgroundImageBytes : null,
             ),
           ),
         ),
@@ -496,7 +493,7 @@ class _ResultPageState extends ConsumerState<ResultPage>
     });
   }
 
-  Widget _buildSideBySideComparison(BuildContext context) {
+  Widget _buildSideBySideComparison(BuildContext context, ResultState result) {
     final colorScheme = Theme.of(context).colorScheme;
 
     return Row(
@@ -509,6 +506,7 @@ class _ResultPageState extends ConsumerState<ResultPage>
             widget.originalImagePath,
             colorScheme.outline,
             false,
+            result,
           ),
         ),
         SizedBox(width: 16.w),
@@ -521,13 +519,14 @@ class _ResultPageState extends ConsumerState<ResultPage>
             widget.processedImagePath,
             colorScheme.primary,
             true,
+            result,
           ),
         ),
       ],
     );
   }
 
-  Widget _buildSliderComparison(BuildContext context) {
+  Widget _buildSliderComparison(BuildContext context, ResultState result) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
@@ -575,8 +574,8 @@ class _ResultPageState extends ConsumerState<ResultPage>
                       child: _buildImageWidget(
                         widget.processedImagePath,
                         true,
-                        bgColor: _backgroundColor,
-                        bgImageBytes: _backgroundImageBytes,
+                        bgColor: result.backgroundColor,
+                        bgImageBytes: result.backgroundImageBytes,
                       ),
                     ),
 
@@ -687,32 +686,9 @@ class _ResultPageState extends ConsumerState<ResultPage>
     );
   }
 
-  Future<Uint8List> _compositeBackground() async {
-    final fileService = ref.read(fileServiceProvider);
-    if (_backgroundImageBytes != null) {
-      return fileService.applyBackgroundImage(
-        widget.processedImagePath,
-        _backgroundImageBytes!,
-      );
-    }
-    return fileService.applyBackgroundColor(
-      widget.processedImagePath,
-      _backgroundColor!,
-    );
-  }
-
   void _shareResult(BuildContext context) async {
     try {
-      String pathToShare = widget.processedImagePath;
-
-      if (_backgroundImageBytes != null || _backgroundColor != null) {
-        final composited = await _compositeBackground();
-        final tempDir = await getTemporaryDirectory();
-        final tempPath =
-            '${tempDir.path}/cutout_share_${DateTime.now().millisecondsSinceEpoch}.png';
-        await File(tempPath).writeAsBytes(composited);
-        pathToShare = tempPath;
-      }
+      final pathToShare = await _viewModel.prepareShareFile();
 
       if (!context.mounted) return;
 
@@ -743,62 +719,35 @@ class _ResultPageState extends ConsumerState<ResultPage>
         builder: (context) => const Center(child: CircularProgressIndicator()),
       );
 
-      // Sauvegarder l'image traitée dans la galerie (avec couleur de fond si sélectionnée)
-      bool success;
-      String savedPath = widget.processedImagePath;
-      if (_backgroundImageBytes != null || _backgroundColor != null) {
-        final fileService = ref.read(fileServiceProvider);
-        final composited = await _compositeBackground();
-        final prefix = _backgroundImageBytes != null ? 'bg_img' : 'bg';
-        savedPath = await fileService.saveProcessedImage(
-          composited,
-          '${prefix}_${DateTime.now().millisecondsSinceEpoch}',
-        );
-        if (widget.imageId.isNotEmpty) {
-          await ref
-              .read(imageViewModelProvider.notifier)
-              .updateProcessedPath(widget.imageId, savedPath);
-        }
-        success = await GalleryService.saveImageBytesToGallery(composited);
-      } else {
-        success = await GalleryService.saveImageToGallery(
-          widget.processedImagePath,
-        );
-      }
+      final savedPath = await _viewModel.saveToGallery();
 
       // Fermer le dialog de chargement
       if (context.mounted) {
         Navigator.of(context).pop();
       }
 
-      if (success) {
-        AdService.showInterstitialAd();
-
-        // Succès
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Row(
-                children: [
-                  const Icon(Icons.check_circle, color: Colors.white),
-                  const SizedBox(width: 8),
-                  const Expanded(
-                    child: Text('Image sauvegardée dans votre galerie !'),
-                  ),
-                ],
-              ),
-              backgroundColor: Colors.green,
-              duration: const Duration(seconds: 3),
-              action: SnackBarAction(
-                label: 'Voir',
-                textColor: Colors.white,
-                onPressed: () => OpenFilex.open(savedPath),
-              ),
+      // Succès
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                const Icon(Icons.check_circle, color: Colors.white),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text('Image sauvegardée dans votre galerie !'),
+                ),
+              ],
             ),
-          );
-        }
-      } else {
-        throw Exception('Échec de la sauvegarde');
+            backgroundColor: Colors.green,
+            duration: const Duration(seconds: 3),
+            action: SnackBarAction(
+              label: 'Voir',
+              textColor: Colors.white,
+              onPressed: () => OpenFilex.open(savedPath),
+            ),
+          ),
+        );
       }
     } on GalleryException catch (e) {
       // Fermer le dialog de chargement si ouvert

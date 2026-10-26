@@ -124,6 +124,20 @@ class FileService {
     }
   }
 
+  /// Writes a throwaway PNG to the OS temp directory (e.g. for sharing),
+  /// so it never accumulates in app storage.
+  Future<String> saveTempImage(Uint8List imageData, String prefix) async {
+    try {
+      final tempDir = await getTemporaryDirectory();
+      final filePath =
+          '${tempDir.path}/${prefix}_${DateTime.now().millisecondsSinceEpoch}.png';
+      await File(filePath).writeAsBytes(imageData);
+      return filePath;
+    } catch (e) {
+      throw FileServiceException('Impossible de préparer le fichier: $e');
+    }
+  }
+
   /// Best-effort delete — a missing or already-gone file is not an error,
   /// since the goal is just "make sure this path isn't taking up space".
   Future<void> deleteFile(String path) async {

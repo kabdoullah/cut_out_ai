@@ -53,7 +53,7 @@ Routes are defined as constants in `AppRoutes` (`lib/core/router/app_router.dart
    - Calls `ImageProcessingService.removeBackground()` → `LocalMlBackgroundRemovalService` (ONNX inference) → `FileService.saveProcessedImage()` (writes PNG to app documents dir)
    - Marks the image `completed`/`failed` and persists state via `StorageService`
 4. On success, navigates to `ResultPage` with `originalPath`, `processedPath`, `imageId` as query params
-5. On `ResultPage`, the user may pick a background color (`BackgroundColorPicker`) or image (`BackgroundImagePicker`); compositing happens off the main thread in `FileService.applyBackgroundColor`/`applyBackgroundImage` (decode → composite → PNG-encode inside `Isolate.run`). Saving/sharing with a background selected re-composites, writes a new file, and updates the stored `AppImage.processedPath` via `updateProcessedPath`
+5. On `ResultPage`, background selection and the share/save commands live in `ResultViewModel` (`lib/features/result/providers/result_view_model.dart`, an auto-dispose family `Notifier` keyed by `(processedPath, imageId)`); the page only handles dialogs/snackbars. The user may pick a background color (`BackgroundColorPicker`) or image (`BackgroundImagePicker`); compositing happens off the main thread in `FileService.applyBackgroundColor`/`applyBackgroundImage` (decode → composite → PNG-encode inside `Isolate.run`). Saving/sharing with a background selected re-composites, writes a new file, and updates the stored `AppImage.processedPath` via `updateProcessedPath`
 6. `GalleryPage` reads from `completedImagesProvider` (filtered/sorted view of `imageViewModelProvider`)
 
 ### Core Services (all exposed as Riverpod providers except the static ones noted)

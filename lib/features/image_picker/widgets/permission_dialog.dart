@@ -52,7 +52,7 @@ class PermissionDialog extends StatelessWidget {
                 SizedBox(width: 8.w),
                 Expanded(
                   child: Text(
-                    'Ces permissions sont nécessaires pour le bon fonctionnement de l\'app.',
+                    'Tes photos restent sur ton téléphone : rien n\'est envoyé.',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: colorScheme.onPrimaryContainer,
                     ),
@@ -109,7 +109,7 @@ class PermissionDialog extends StatelessWidget {
         builder: (context) => AlertDialog(
           title: const Text('Permission refusée'),
           content: const Text(
-            'Pour utiliser cette fonctionnalité, veuillez autoriser l\'accès dans les paramètres de votre appareil.',
+            'Autorise l\'accès dans les paramètres de ton téléphone pour continuer.',
           ),
           actions: [
             TextButton(
@@ -126,20 +126,18 @@ class PermissionDialog extends StatelessWidget {
                     messenger.showSnackBar(
                       const SnackBar(
                         content: Text(
-                          'Paramètres ouverts. Revenez dans l\'app après avoir activé les permissions.',
+                          'Paramètres ouverts. Reviens dans l\'app une fois l\'accès autorisé.',
                         ),
                         duration: Duration(seconds: 4),
-                        backgroundColor: Colors.blue,
                       ),
                     );
                   } else {
                     messenger.showSnackBar(
                       const SnackBar(
                         content: Text(
-                          'Impossible d\'ouvrir les paramètres automatiquement. Allez manuellement dans Paramètres > Applications > CutOut AI > Autorisations.',
+                          'Impossible d\'ouvrir les paramètres automatiquement. Va dans Paramètres > Applications > CutOut AI > Autorisations.',
                         ),
                         duration: Duration(seconds: 6),
-                        backgroundColor: Colors.orange,
                       ),
                     );
                   }
@@ -147,7 +145,6 @@ class PermissionDialog extends StatelessWidget {
                   messenger.showSnackBar(
                     SnackBar(
                       content: Text('Erreur: $e'),
-                      backgroundColor: Colors.red,
                       duration: const Duration(seconds: 3),
                     ),
                   );
@@ -171,7 +168,7 @@ class PermissionDialog extends StatelessWidget {
       builder: (context) => PermissionDialog(
         title: 'Accès à la caméra',
         message:
-            '${AppConfig.appName} a besoin d\'accéder à votre appareil photo pour prendre des photos à traiter avec l\'IA.',
+            '${AppConfig.appName} a besoin de l\'appareil photo pour prendre la photo à détourer.',
         icon: Icons.camera_alt,
         onGranted: onGranted,
       ),
@@ -187,7 +184,7 @@ class PermissionDialog extends StatelessWidget {
       builder: (context) => PermissionDialog(
         title: 'Accès à la galerie',
         message:
-            '${AppConfig.appName} a besoin d\'accéder à votre galerie pour sélectionner des photos à traiter avec l\'IA.',
+            '${AppConfig.appName} a besoin d\'accéder à ta galerie pour choisir la photo à détourer.',
         icon: Icons.photo_library,
         onGranted: onGranted,
       ),

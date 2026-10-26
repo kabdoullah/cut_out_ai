@@ -26,94 +26,66 @@ class ShareBottomSheet extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: colorScheme.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Handle
-          Container(
-            margin: EdgeInsets.only(top: 12.h),
-            width: 40.w,
-            height: 4.h,
-            decoration: BoxDecoration(
-              color: colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
-              borderRadius: BorderRadius.circular(2.r),
-            ),
-          ),
-
-          // Title
-          Padding(
-            padding: EdgeInsets.all(20.w),
-            child: Row(
-              children: [
-                Icon(Icons.share, color: colorScheme.primary, size: 24.sp),
-                SizedBox(width: 12.w),
-                Text(
-                  'Partager',
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                margin: EdgeInsets.only(top: 10.h),
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: colorScheme.outline,
+                  borderRadius: BorderRadius.circular(2),
                 ),
-              ],
-            ),
-          ),
-
-          // Options de partage
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 20.w),
-            child: Column(
-              children: [
-                // Image traitée seule
-                if (processedPath != null)
-                  _buildShareOption(
-                    context,
-                    icon: Icons.image,
-                    title: 'Image traitée',
-                    subtitle: 'Partager seulement l\'image sans arrière-plan',
-                    onTap: () => _shareProcessedImage(context),
-                  ),
-
-                // Images multiples
-                if (multiplePaths != null && multiplePaths!.isNotEmpty)
-                  _buildShareOption(
-                    context,
-                    icon: Icons.photo_library,
-                    title: 'Mes créations (${multiplePaths!.length})',
-                    subtitle: 'Partager toutes les images sélectionnées',
-                    onTap: () => _shareMultipleImages(context),
-                  ),
-
-                // Partager l'app
-                _buildShareOption(
-                  context,
-                  icon: Icons.mobile_friendly,
-                  title: 'Recommander ${AppConfig.appName}',
-                  subtitle: 'Partager l\'app avec vos amis',
-                  onTap: () => _shareApp(context),
-                ),
-
-                SizedBox(height: 20.h),
-              ],
-            ),
-          ),
-
-          // Bouton fermer
-          Padding(
-            padding: EdgeInsets.only(
-              left: 20.w,
-              right: 20.w,
-              bottom: MediaQuery.of(context).padding.bottom + 20.h,
-            ),
-            child: SizedBox(
-              width: double.infinity,
-              child: OutlinedButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: const Text('Annuler'),
               ),
             ),
-          ),
-        ],
+            Padding(
+              padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 8.h),
+              child: Text('Partager', style: theme.textTheme.headlineMedium),
+            ),
+            if (processedPath != null)
+              _buildShareOption(
+                context,
+                icon: Icons.image_outlined,
+                title: 'La découpe',
+                subtitle: 'L\'image sans son fond',
+                onTap: () => _shareProcessedImage(context),
+              ),
+            if (multiplePaths != null && multiplePaths!.isNotEmpty)
+              _buildShareOption(
+                context,
+                icon: Icons.photo_library_outlined,
+                title: multiplePaths!.length > 1
+                    ? 'Les ${multiplePaths!.length} découpes'
+                    : 'La découpe',
+                subtitle: 'Toutes tes découpes en une fois',
+                onTap: () => _shareMultipleImages(context),
+              ),
+            _buildShareOption(
+              context,
+              icon: Icons.favorite_outline_rounded,
+              title: 'Recommander ${AppConfig.appName}',
+              subtitle: 'Envoie le lien de l\'app à quelqu\'un',
+              onTap: () => _shareApp(context),
+            ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 12.h),
+              child: SizedBox(
+                width: double.infinity,
+                child: OutlinedButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('Annuler'),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -125,66 +97,11 @@ class ShareBottomSheet extends StatelessWidget {
     required String subtitle,
     required VoidCallback onTap,
   }) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
-    return Container(
-      margin: EdgeInsets.only(bottom: 12.h),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12.r),
-        child: Container(
-          padding: EdgeInsets.all(16.w),
-          decoration: BoxDecoration(
-            border: Border.all(
-              color: colorScheme.outline.withValues(alpha: 0.2),
-            ),
-            borderRadius: BorderRadius.circular(12.r),
-          ),
-          child: Row(
-            children: [
-              Container(
-                padding: EdgeInsets.all(12.w),
-                decoration: BoxDecoration(
-                  color: colorScheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(8.r),
-                ),
-                child: Icon(
-                  icon,
-                  color: colorScheme.onPrimaryContainer,
-                  size: 20.sp,
-                ),
-              ),
-              SizedBox(width: 16.w),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    SizedBox(height: 4.h),
-                    Text(
-                      subtitle,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(
-                Icons.arrow_forward_ios,
-                color: colorScheme.onSurfaceVariant,
-                size: 16.sp,
-              ),
-            ],
-          ),
-        ),
-      ),
+    return ListTile(
+      leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
+      title: Text(title),
+      subtitle: Text(subtitle),
+      onTap: onTap,
     );
   }
 
@@ -280,18 +197,7 @@ class ShareBottomSheet extends StatelessWidget {
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Row(
-          children: [
-            Icon(
-              isSuccess ? Icons.check_circle : Icons.info,
-              color: Colors.white,
-              size: 20.sp,
-            ),
-            SizedBox(width: 8.w),
-            Expanded(child: Text(message)),
-          ],
-        ),
-        backgroundColor: isSuccess ? Colors.green : Colors.blue,
+        content: Text(message),
         duration: Duration(seconds: isSuccess ? 2 : 3),
       ),
     );
@@ -300,20 +206,8 @@ class ShareBottomSheet extends StatelessWidget {
   void _showErrorSnackBar(BuildContext context, String error) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Row(
-          children: [
-            Icon(Icons.error, color: Colors.white, size: 20.sp),
-            SizedBox(width: 8.w),
-            Expanded(child: Text('Erreur: $error')),
-          ],
-        ),
-        backgroundColor: Colors.red,
+        content: Text('Le partage a échoué : $error'),
         duration: const Duration(seconds: 4),
-        action: SnackBarAction(
-          label: 'OK',
-          textColor: Colors.white,
-          onPressed: () {},
-        ),
       ),
     );
   }

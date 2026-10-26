@@ -9,7 +9,7 @@ import '../../../core/router/app_router.dart';
 import '../../../core/services/device_service.dart';
 import '../../../core/utils/breakpoints.dart';
 import '../../../core/services/gallery_service.dart';
-import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/checkerboard.dart';
 import '../../../core/widgets/banner_ad_widget.dart';
 import '../../../core/widgets/share_bottom_sheet.dart';
 import '../providers/result_view_model.dart';
@@ -32,46 +32,9 @@ class ResultPage extends ConsumerStatefulWidget {
   ConsumerState<ResultPage> createState() => _ResultPageState();
 }
 
-class _ResultPageState extends ConsumerState<ResultPage>
-    with TickerProviderStateMixin {
+class _ResultPageState extends ConsumerState<ResultPage> {
   double _sliderValue = 0.5;
   bool _isComparisonMode = false;
-  late AnimationController _celebrationController;
-  late Animation<double> _scaleAnimation;
-
-  @override
-  void initState() {
-    super.initState();
-    _setupAnimations();
-    _showCelebration();
-  }
-
-  void _setupAnimations() {
-    _celebrationController = AnimationController(
-      duration: const Duration(milliseconds: 1500),
-      vsync: this,
-    );
-
-    _scaleAnimation = Tween<double>(begin: 0.8, end: 1.0).animate(
-      CurvedAnimation(parent: _celebrationController, curve: Curves.elasticOut),
-    );
-  }
-
-  void _showCelebration() async {
-    await Future.delayed(const Duration(milliseconds: 300));
-    if (!mounted) return;
-    if (MediaQuery.of(context).disableAnimations) {
-      _celebrationController.value = 1.0;
-    } else {
-      _celebrationController.forward();
-    }
-  }
-
-  @override
-  void dispose() {
-    _celebrationController.dispose();
-    super.dispose();
-  }
 
   ResultArgs get _args =>
       (processedPath: widget.processedImagePath, imageId: widget.imageId);
@@ -87,27 +50,29 @@ class _ResultPageState extends ConsumerState<ResultPage>
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Résultat'),
+        title: const Text('Ta découpe'),
         leading: IconButton(
           icon: const Icon(Icons.close_rounded),
           tooltip: 'Fermer',
           onPressed: () => context.popOrGoHome(),
         ),
         actions: [
-          if (!_isComparisonMode)
-            IconButton(
-              icon: const Icon(Icons.share_rounded),
-              tooltip: 'Partager',
-              onPressed: () => _shareResult(context),
-            ),
           IconButton(
             icon: Icon(
-              _isComparisonMode ? Icons.close_rounded : Icons.compare_rounded,
+              _isComparisonMode
+                  ? Icons.compare_rounded
+                  : Icons.compare_outlined,
             ),
+            isSelected: _isComparisonMode,
             tooltip: _isComparisonMode
                 ? 'Quitter la comparaison'
                 : 'Comparer avant/après',
             onPressed: _toggleComparisonMode,
+          ),
+          IconButton(
+            icon: const Icon(Icons.ios_share_rounded),
+            tooltip: 'Partager',
+            onPressed: () => _shareResult(context),
           ),
           SizedBox(width: 4.w),
         ],
@@ -116,373 +81,273 @@ class _ResultPageState extends ConsumerState<ResultPage>
         children: [
           Expanded(
             child: SingleChildScrollView(
-              padding: EdgeInsets.all(16.w),
-              child: AnimatedBuilder(
-                animation: _scaleAnimation,
-                builder: (context, child) {
-                  return Transform.scale(
-                    scale: _scaleAnimation.value,
-                    child: ContentWidthLimiter(
-                      child: Column(
-                        children: [
-                          SizedBox(height: 8.h),
-
-                          // Comparison view
-                          _isComparisonMode
-                              ? _buildSliderComparison(context, result)
-                              : _buildSideBySideComparison(context, result),
-
-                          SizedBox(height: 20.h),
-
-                          // Background selection card
-                          _buildBackgroundCard(context, result),
-
-                          SizedBox(height: 16.h),
-
-                          // File info
-                          _buildFileInfoCard(context),
-
-                          SizedBox(height: 16.h),
-
-                          const BannerAdWidget(),
-                        ],
-                      ),
+              padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 24.h),
+              child: ContentWidthLimiter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildStage(context, result),
+                    SizedBox(height: 8.h),
+                    if (_isComparisonMode)
+                      _buildComparisonSlider(context)
+                    else
+                      _buildFileLine(context),
+                    SizedBox(height: 24.h),
+                    Text('Fond', style: theme.textTheme.titleLarge),
+                    SizedBox(height: 12.h),
+                    BackgroundColorPicker(
+                      selectedColor: result.backgroundColor,
+                      onColorSelected: _viewModel.selectBackgroundColor,
                     ),
-                  );
-                },
-              ),
-            ),
-          ),
-
-          // Actions du bas
-          Container(
-            padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 24.h),
-            decoration: BoxDecoration(
-              color: colorScheme.surface,
-              border: Border(
-                top: BorderSide(
-                  color: colorScheme.outline.withValues(alpha: 0.4),
+                    SizedBox(height: 16.h),
+                    BackgroundImagePicker(
+                      selectedImageBytes: result.backgroundImageBytes,
+                      onImageSelected: _viewModel.selectBackgroundImage,
+                    ),
+                    SizedBox(height: 16.h),
+                    const Center(child: BannerAdWidget()),
+                  ],
                 ),
               ),
             ),
-            child: ContentWidthLimiter(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Save button — gradient
-                  Semantics(
-                    button: true,
-                    label: 'Sauvegarder l\'image dans la galerie',
-                    excludeSemantics: true,
-                    child: GestureDetector(
-                      onTap: () {
-                        HapticFeedback.lightImpact();
-                        _saveResult(context);
-                      },
-                      child: Container(
-                        width: double.infinity,
-                        height: 52.h,
-                        decoration: BoxDecoration(
-                          gradient: AppTheme.brandGradient,
-                          borderRadius: BorderRadius.circular(14.r),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppTheme.primaryViolet.withValues(
-                                alpha: 0.35,
-                              ),
-                              blurRadius: 16,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Icon(
-                              Icons.download_rounded,
-                              color: Colors.white,
-                              size: 20,
-                            ),
-                            SizedBox(width: 8.w),
-                            Text(
-                              'Sauvegarder',
-                              style: TextStyle(
-                                fontFamily: 'Outfit',
-                                fontSize: 15.sp,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  SizedBox(height: 10.h),
-
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: () => context.pushToImagePicker(),
-                          icon: const Icon(Icons.add_rounded, size: 18),
-                          label: const Text('Nouvelle'),
-                        ),
-                      ),
-                      SizedBox(width: 10.w),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: () => context.pushToGallery(),
-                          icon: const Icon(
-                            Icons.photo_library_outlined,
-                            size: 18,
-                          ),
-                          label: const Text('Galerie'),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
           ),
+          _buildActionBar(context, colorScheme),
         ],
       ),
     );
   }
 
-  Widget _buildBackgroundCard(BuildContext context, ResultState result) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+  Widget _buildActionBar(BuildContext context, ColorScheme colorScheme) {
+    return Container(
+      decoration: BoxDecoration(
+        color: colorScheme.surface,
+        border: Border(top: BorderSide(color: colorScheme.outline)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 8.h),
+          child: ContentWidthLimiter(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () {
+                      HapticFeedback.lightImpact();
+                      _saveResult(context);
+                    },
+                    icon: const Icon(Icons.download_rounded),
+                    label: const Text('Enregistrer dans la galerie'),
+                  ),
+                ),
+                SizedBox(height: 4.h),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextButton.icon(
+                        onPressed: () => context.pushToImagePicker(),
+                        icon: const Icon(Icons.add_rounded, size: 20),
+                        label: const Text('Nouvelle photo'),
+                      ),
+                    ),
+                    Expanded(
+                      child: TextButton.icon(
+                        onPressed: () => context.pushToGallery(),
+                        icon: const Icon(
+                          Icons.photo_library_outlined,
+                          size: 20,
+                        ),
+                        label: const Text('Mes découpes'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The result exactly as it will be exported: the cutout over the chosen
+  /// background, or over the transparency checkerboard. In comparison mode
+  /// the original photo is revealed left of a draggable divider.
+  Widget _buildStage(BuildContext context, ResultState result) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final height = 400.h;
 
     return Container(
-      padding: EdgeInsets.all(16.w),
+      height: height,
       decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: colorScheme.outline.withValues(alpha: 0.4)),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: colorScheme.outline),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+      clipBehavior: Clip.antiAlias,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth;
+          final after = Stack(
+            fit: StackFit.expand,
             children: [
-              Icon(
-                Icons.palette_outlined,
-                size: 16.sp,
-                color: colorScheme.primary,
-              ),
-              SizedBox(width: 8.w),
-              Text(
-                'Fond',
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: colorScheme.onSurface,
-                ),
-              ),
+              if (result.backgroundImageBytes != null)
+                Image.memory(result.backgroundImageBytes!, fit: BoxFit.cover)
+              else if (result.backgroundColor != null)
+                ColoredBox(color: result.backgroundColor!)
+              else
+                const Checkerboard(),
+              _buildImageWidget(widget.processedImagePath, true),
             ],
-          ),
-          SizedBox(height: 14.h),
-          BackgroundColorPicker(
-            selectedColor: result.backgroundColor,
-            onColorSelected: _viewModel.selectBackgroundColor,
-          ),
-          SizedBox(height: 14.h),
-          BackgroundImagePicker(
-            selectedImageBytes: result.backgroundImageBytes,
-            onImageSelected: _viewModel.selectBackgroundImage,
-          ),
-        ],
+          );
+
+          if (!_isComparisonMode) {
+            return Semantics(
+              image: true,
+              label: 'Image détourée',
+              excludeSemantics: true,
+              child: after,
+            );
+          }
+
+          final dividerX = _sliderValue * width;
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onHorizontalDragUpdate: (details) => setState(() {
+              _sliderValue = (details.localPosition.dx / width).clamp(0.0, 1.0);
+            }),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                after,
+                ClipRect(
+                  clipper: _SliderClipper(_sliderValue),
+                  child: ColoredBox(
+                    color: colorScheme.surfaceContainerHighest,
+                    child: _buildImageWidget(widget.originalImagePath, false),
+                  ),
+                ),
+                Positioned(
+                  left: dividerX - 1,
+                  top: 0,
+                  bottom: 0,
+                  child: Container(width: 2, color: Colors.white),
+                ),
+                Positioned(
+                  left: dividerX - 18,
+                  top: height / 2 - 18,
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: colorScheme.outline),
+                    ),
+                    child: const Icon(
+                      Icons.drag_indicator_rounded,
+                      size: 20,
+                      color: Colors.black87,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
 
-  Widget _buildImageComparison(
-    BuildContext context,
-    String title,
-    String imagePath,
-    Color color,
-    bool isProcessed,
-    ResultState result,
-  ) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
-    return Column(
-      children: [
-        Container(
-          padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
-          decoration: BoxDecoration(
-            color: isProcessed
-                ? colorScheme.primaryContainer
-                : colorScheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(6.r),
-          ),
-          child: Text(
-            title,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: isProcessed
-                  ? colorScheme.primary
-                  : colorScheme.onSurfaceVariant,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-        SizedBox(height: 8.h),
-        Container(
-          height: 200.h,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14.r),
-            border: Border.all(
-              color: isProcessed
-                  ? colorScheme.primary.withValues(alpha: 0.3)
-                  : colorScheme.outline.withValues(alpha: 0.4),
-              width: isProcessed ? 1.5 : 1,
-            ),
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(12.r),
-            child: _buildImageWidget(
-              imagePath,
-              isProcessed,
-              bgColor: isProcessed ? result.backgroundColor : null,
-              bgImageBytes: isProcessed ? result.backgroundImageBytes : null,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildImageWidget(
-    String imagePath,
-    bool isProcessed, {
-    Color? bgColor,
-    Uint8List? bgImageBytes,
-  }) {
-    // Vérifier si le fichier existe
+  Widget _buildImageWidget(String imagePath, bool isProcessed) {
     final file = File(imagePath);
 
     if (!file.existsSync()) {
       return _buildImagePlaceholder(isProcessed);
     }
 
-    final image = Image.file(
+    return Image.file(
       file,
-      fit: BoxFit.cover,
+      fit: BoxFit.contain,
       width: double.infinity,
       height: double.infinity,
       errorBuilder: (context, error, stackTrace) {
         return _buildImagePlaceholder(isProcessed);
       },
     );
-
-    if (bgImageBytes != null) {
-      return Stack(
-        fit: StackFit.expand,
-        children: [
-          Image.memory(bgImageBytes, fit: BoxFit.cover),
-          image,
-        ],
-      );
-    }
-    if (bgColor != null) {
-      return ColoredBox(color: bgColor, child: image);
-    }
-    return image;
   }
 
   Widget _buildImagePlaceholder(bool isProcessed) {
-    return Container(
-      width: double.infinity,
-      height: double.infinity,
-      color: Colors.grey.shade100,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            isProcessed ? Icons.auto_fix_high : Icons.image,
-            size: 48.sp,
-            color: Colors.grey.shade400,
-          ),
-          SizedBox(height: 8.h),
-          Text(
-            isProcessed ? 'Image traitée' : 'Image originale',
-            style: TextStyle(color: Colors.grey.shade600, fontSize: 12.sp),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildFileInfoCard(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: colorScheme.outline.withValues(alpha: 0.4)),
-      ),
+    return Center(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            children: [
-              Icon(
-                Icons.info_outline_rounded,
-                size: 16.sp,
-                color: colorScheme.primary,
-              ),
-              SizedBox(width: 8.w),
-              Text('Fichiers', style: theme.textTheme.titleSmall),
-            ],
+          Icon(
+            Icons.broken_image_outlined,
+            size: 40,
+            color: colorScheme.onSurfaceVariant,
           ),
-          SizedBox(height: 12.h),
-          _buildFileInfoRow('Original', widget.originalImagePath),
-          SizedBox(height: 6.h),
-          _buildFileInfoRow('Traité', widget.processedImagePath),
+          SizedBox(height: 8.h),
+          Text(
+            isProcessed
+                ? 'Image détourée introuvable'
+                : 'Photo d\'origine introuvable',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildFileInfoRow(String label, String path) {
-    final file = File(path);
-    final exists = file.existsSync();
-    String sizeText = 'N/A';
+  Widget _buildFileLine(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final file = File(widget.processedImagePath);
 
-    if (exists) {
-      try {
-        final sizeInBytes = file.lengthSync();
-        final sizeInMB = sizeInBytes / (1024 * 1024);
-        sizeText = '${sizeInMB.toStringAsFixed(1)} MB';
-      } catch (e) {
-        sizeText = 'Erreur';
-      }
+    String text;
+    var isError = false;
+    try {
+      final sizeInMB = file.lengthSync() / (1024 * 1024);
+      text =
+          'PNG transparent, ${sizeInMB.toStringAsFixed(1).replaceAll('.', ',')} Mo';
+    } catch (_) {
+      text = 'Fichier introuvable';
+      isError = true;
     }
+
+    return Text(
+      text,
+      style: theme.textTheme.bodySmall?.copyWith(
+        color: isError ? colorScheme.error : colorScheme.onSurfaceVariant,
+      ),
+    );
+  }
+
+  /// Accessible counterpart to dragging on the stage.
+  Widget _buildComparisonSlider(BuildContext context) {
+    final theme = Theme.of(context);
+    final labelStyle = theme.textTheme.labelMedium?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
 
     return Row(
       children: [
-        Icon(
-          exists ? Icons.check_circle : Icons.error,
-          color: exists ? Colors.green : Colors.red,
-          size: 16.sp,
-        ),
-        SizedBox(width: 8.w),
-        Text(
-          '$label: ',
-          style: TextStyle(fontWeight: FontWeight.w500, fontSize: 12.sp),
-        ),
+        Text('Avant', style: labelStyle),
         Expanded(
-          child: Text(
-            '$sizeText${exists ? '' : ' (fichier introuvable)'}',
-            style: TextStyle(fontSize: 12.sp),
-            overflow: TextOverflow.ellipsis,
+          child: Slider(
+            value: _sliderValue,
+            semanticFormatterCallback: (value) =>
+                '${(value * 100).round()} % de la photo d\'origine',
+            onChanged: (value) => setState(() => _sliderValue = value),
           ),
         ),
+        Text('Après', style: labelStyle),
       ],
     );
   }
@@ -491,199 +356,6 @@ class _ResultPageState extends ConsumerState<ResultPage>
     setState(() {
       _isComparisonMode = !_isComparisonMode;
     });
-  }
-
-  Widget _buildSideBySideComparison(BuildContext context, ResultState result) {
-    final colorScheme = Theme.of(context).colorScheme;
-
-    return Row(
-      children: [
-        // Image originale
-        Expanded(
-          child: _buildImageComparison(
-            context,
-            'Avant',
-            widget.originalImagePath,
-            colorScheme.outline,
-            false,
-            result,
-          ),
-        ),
-        SizedBox(width: 16.w),
-
-        // Image traitée
-        Expanded(
-          child: _buildImageComparison(
-            context,
-            'Après',
-            widget.processedImagePath,
-            colorScheme.primary,
-            true,
-            result,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSliderComparison(BuildContext context, ResultState result) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
-    return Column(
-      children: [
-        // Instructions
-        Container(
-          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-          decoration: BoxDecoration(
-            color: colorScheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(20.r),
-          ),
-          child: Text(
-            'Glissez pour comparer avant/après',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: colorScheme.onSurface.withValues(alpha: 0.7),
-            ),
-          ),
-        ),
-        SizedBox(height: 16.h),
-
-        // Container pour la comparaison avec slider
-        Container(
-          height: 300.h,
-          margin: EdgeInsets.symmetric(horizontal: 16.w),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12.r),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.1),
-                blurRadius: 10,
-                offset: const Offset(0, 5),
-              ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(12.r),
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final containerWidth = constraints.maxWidth;
-                return Stack(
-                  children: [
-                    // Image de base (après)
-                    Positioned.fill(
-                      child: _buildImageWidget(
-                        widget.processedImagePath,
-                        true,
-                        bgColor: result.backgroundColor,
-                        bgImageBytes: result.backgroundImageBytes,
-                      ),
-                    ),
-
-                    // Image overlay (avant) avec clip
-                    Positioned.fill(
-                      child: ClipRect(
-                        clipper: _SliderClipper(_sliderValue),
-                        child: _buildImageWidget(
-                          widget.originalImagePath,
-                          false,
-                        ),
-                      ),
-                    ),
-
-                    // Ligne de séparation
-                    Positioned(
-                      left: _sliderValue * containerWidth,
-                      top: 0,
-                      bottom: 0,
-                      child: Container(
-                        width: 2,
-                        color: Colors.white,
-                        child: Container(
-                          margin: EdgeInsets.symmetric(vertical: 8.h),
-                          decoration: BoxDecoration(
-                            color: colorScheme.primary,
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.3),
-                                blurRadius: 4,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-
-                    // Handle du slider
-                    Positioned(
-                      left: (_sliderValue * containerWidth) - 15.w,
-                      top: (300.h / 2) - 15.h,
-                      child: Container(
-                        width: 30.w,
-                        height: 30.h,
-                        decoration: BoxDecoration(
-                          color: colorScheme.primary,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 2),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.3),
-                              blurRadius: 6,
-                            ),
-                          ],
-                        ),
-                        child: Icon(
-                          Icons.compare_arrows,
-                          color: Colors.white,
-                          size: 16.sp,
-                        ),
-                      ),
-                    ),
-                  ],
-                );
-              },
-            ),
-          ),
-        ),
-
-        SizedBox(height: 16.h),
-
-        // Slider
-        Slider(
-          value: _sliderValue,
-          onChanged: (value) {
-            setState(() {
-              _sliderValue = value;
-            });
-          },
-          activeColor: colorScheme.primary,
-          inactiveColor: colorScheme.primary.withValues(alpha: 0.3),
-        ),
-
-        SizedBox(height: 8.h),
-
-        // Labels
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: 32.w),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Avant',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colorScheme.onSurface.withValues(alpha: 0.7),
-                ),
-              ),
-              Text(
-                'Après',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colorScheme.onSurface.withValues(alpha: 0.7),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
   }
 
   void _shareResult(BuildContext context) async {
@@ -701,10 +373,7 @@ class _ResultPageState extends ConsumerState<ResultPage>
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Impossible de préparer le partage: $e'),
-            backgroundColor: Colors.red,
-          ),
+          SnackBar(content: Text('Impossible de préparer le partage : $e')),
         );
       }
     }
@@ -732,18 +401,19 @@ class _ResultPageState extends ConsumerState<ResultPage>
           SnackBar(
             content: Row(
               children: [
-                const Icon(Icons.check_circle, color: Colors.white),
+                Icon(
+                  Icons.check_circle_rounded,
+                  color: Theme.of(context).colorScheme.inversePrimary,
+                ),
                 const SizedBox(width: 8),
                 const Expanded(
-                  child: Text('Image sauvegardée dans votre galerie !'),
+                  child: Text('Image enregistrée dans ta galerie'),
                 ),
               ],
             ),
-            backgroundColor: Colors.green,
             duration: const Duration(seconds: 3),
             action: SnackBarAction(
               label: 'Voir',
-              textColor: Colors.white,
               onPressed: () => OpenFilex.open(savedPath),
             ),
           ),
@@ -763,16 +433,17 @@ class _ResultPageState extends ConsumerState<ResultPage>
             SnackBar(
               content: Row(
                 children: [
-                  const Icon(Icons.settings, color: Colors.white),
+                  Icon(
+                    Icons.settings_outlined,
+                    color: Theme.of(context).colorScheme.onInverseSurface,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(child: Text(e.message)),
                 ],
               ),
-              backgroundColor: Colors.orange,
               duration: const Duration(seconds: 6),
               action: SnackBarAction(
                 label: 'Paramètres',
-                textColor: Colors.white,
                 onPressed: () async {
                   await DeviceService.openSettings();
                 },
@@ -785,16 +456,17 @@ class _ResultPageState extends ConsumerState<ResultPage>
             SnackBar(
               content: Row(
                 children: [
-                  const Icon(Icons.error, color: Colors.white),
+                  Icon(
+                    Icons.error_outline_rounded,
+                    color: Theme.of(context).colorScheme.onInverseSurface,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(child: Text(e.message)),
                 ],
               ),
-              backgroundColor: Colors.red,
               duration: const Duration(seconds: 5),
               action: SnackBarAction(
                 label: 'Réessayer',
-                textColor: Colors.white,
                 onPressed: () => _saveResult(context),
               ),
             ),
@@ -813,16 +485,17 @@ class _ResultPageState extends ConsumerState<ResultPage>
           SnackBar(
             content: Row(
               children: [
-                const Icon(Icons.error, color: Colors.white),
+                Icon(
+                  Icons.error_outline_rounded,
+                  color: Theme.of(context).colorScheme.onInverseSurface,
+                ),
                 const SizedBox(width: 8),
-                Expanded(child: Text('Erreur inattendue: $e')),
+                Expanded(child: Text('Erreur inattendue : $e')),
               ],
             ),
-            backgroundColor: Colors.red,
             duration: const Duration(seconds: 5),
             action: SnackBarAction(
               label: 'Réessayer',
-              textColor: Colors.white,
               onPressed: () => _saveResult(context),
             ),
           ),

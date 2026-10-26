@@ -79,22 +79,24 @@ flutter:
   uses-material-design: true
 
   fonts:
-    - family: Outfit
+    # Bricolage Grotesque (SIL OFL 1.1, voir assets/fonts/OFL-BricolageGrotesque.txt).
+    # Deux tailles optiques de la même famille : texte (opsz 14) et titres (opsz 96).
+    - family: Bricolage
       fonts:
-        - asset: assets/fonts/Outfit-Regular.ttf
+        - asset: assets/fonts/BricolageGrotesque-Regular.ttf
           weight: 400
-        - asset: assets/fonts/Outfit-Medium.ttf
+        - asset: assets/fonts/BricolageGrotesque-Medium.ttf
           weight: 500
-        - asset: assets/fonts/Outfit-SemiBold.ttf
+        - asset: assets/fonts/BricolageGrotesque-SemiBold.ttf
           weight: 600
-        - asset: assets/fonts/Outfit-Bold.ttf
+        - asset: assets/fonts/BricolageGrotesque-Bold.ttf
           weight: 700
-        - asset: assets/fonts/Outfit-ExtraBold.ttf
-          weight: 800
-    - family: Nunito
+    - family: BricolageDisplay
       fonts:
-        - asset: assets/fonts/Nunito-Regular.ttf
-          weight: 400
+        - asset: assets/fonts/BricolageGrotesque96pt-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/BricolageGrotesque96pt-ExtraBold.ttf
+          weight: 800
 
 # Configuration de l'icône de l'app
 flutter_icons:

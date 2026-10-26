@@ -9,7 +9,6 @@ import 'core/services/local_ml_background_removal_service.dart';
 import 'core/theme/app_theme.dart';
 import 'core/router/app_router.dart';
 import 'core/widgets/error_handler.dart';
-import 'core/widgets/loading_overlay.dart';
 import 'features/theme/providers/theme_provider.dart' hide ThemeMode;
 import 'features/theme/providers/theme_provider.dart' as custom_theme;
 
@@ -58,11 +57,10 @@ class MyApp extends ConsumerWidget {
               // Configuration du router
               routerConfig: appRouter,
 
-              // Wrapper avec gestion d'erreurs, loading
+              // Wrapper avec gestion d'erreurs. La progression du
+              // traitement est affichée par ProcessingPage elle-même.
               builder: (context, child) {
-                return ErrorHandler(
-                  child: LoadingOverlay(child: child ?? const SizedBox()),
-                );
+                return ErrorHandler(child: child ?? const SizedBox());
               },
             );
           },

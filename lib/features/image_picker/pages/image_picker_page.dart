@@ -7,8 +7,8 @@ import '../../../core/models/app_image.dart';
 import '../../../core/models/app_state.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/services/permission_service.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/breakpoints.dart';
+import '../../../core/widgets/cutting_mat.dart';
 import '../../image_processing/providers/image_view_model.dart';
 import '../widgets/permission_dialog.dart';
 
@@ -19,33 +19,9 @@ class ImagePickerPage extends ConsumerStatefulWidget {
   ConsumerState<ImagePickerPage> createState() => _ImagePickerPageMVVMState();
 }
 
-class _ImagePickerPageMVVMState extends ConsumerState<ImagePickerPage>
-    with SingleTickerProviderStateMixin {
+class _ImagePickerPageMVVMState extends ConsumerState<ImagePickerPage> {
   final ImagePicker _picker = ImagePicker();
   bool _isSelecting = false;
-  late AnimationController _entryController;
-  late Animation<double> _fadeIn;
-  late Animation<Offset> _slideUp;
-
-  @override
-  void initState() {
-    super.initState();
-    _entryController = AnimationController(
-      duration: const Duration(milliseconds: 600),
-      vsync: this,
-    )..forward();
-    _fadeIn = CurvedAnimation(parent: _entryController, curve: Curves.easeOut);
-    _slideUp = Tween<Offset>(begin: const Offset(0, 0.1), end: Offset.zero)
-        .animate(
-          CurvedAnimation(parent: _entryController, curve: Curves.easeOutCubic),
-        );
-  }
-
-  @override
-  void dispose() {
-    _entryController.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -60,104 +36,62 @@ class _ImagePickerPageMVVMState extends ConsumerState<ImagePickerPage>
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Choisir une photo'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
           tooltip: 'Retour',
           onPressed: () => context.popOrGoHome(),
         ),
       ),
-      body: FadeTransition(
-        opacity: _fadeIn,
-        child: SlideTransition(
-          position: _slideUp,
+      body: CuttingMat(
+        child: SafeArea(
+          top: false,
           child: Padding(
-            padding: EdgeInsets.all(24.w),
+            padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 20.h),
             child: ContentWidthLimiter(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SizedBox(height: 8.h),
                   Text(
-                    'Source de l\'image',
-                    style: theme.textTheme.headlineMedium,
+                    'D\'où vient\nta photo ?',
+                    style: theme.textTheme.displaySmall,
                   ),
-                  SizedBox(height: 8.h),
-                  Text(
-                    'L\'IA va analyser et supprimer l\'arrière-plan automatiquement.',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                      height: 1.5,
-                    ),
-                  ),
-                  SizedBox(height: 36.h),
-
-                  _buildSourceCard(
+                  SizedBox(height: 28.h),
+                  _buildSourceSheet(
                     context: context,
-                    icon: Icons.camera_alt_rounded,
-                    title: 'Appareil photo',
-                    subtitle: 'Prendre une nouvelle photo',
+                    icon: Icons.photo_camera_outlined,
+                    title: 'Prendre une photo',
+                    subtitle: 'Ouvre l\'appareil photo',
                     onTap: _handleCameraSelection,
-                    gradient: AppTheme.brandGradientSubtle,
-                    isLoading: _isSelecting,
                   ),
-                  SizedBox(height: 16.h),
-
-                  _buildSourceCard(
+                  SizedBox(height: 12.h),
+                  _buildSourceSheet(
                     context: context,
-                    icon: Icons.photo_library_rounded,
-                    title: 'Galerie',
-                    subtitle: 'Sélectionner une photo existante',
+                    icon: Icons.photo_library_outlined,
+                    title: 'Choisir dans la galerie',
+                    subtitle: 'Une photo déjà sur ton téléphone',
                     onTap: _handleGallerySelection,
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFFD946EF), Color(0xFFEC4899)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    isLoading: _isSelecting,
                   ),
-
                   const Spacer(),
-
-                  Container(
-                    padding: EdgeInsets.all(16.w),
-                    decoration: BoxDecoration(
-                      color: colorScheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(14.r),
-                      border: Border.all(
-                        color: colorScheme.outline.withValues(alpha: 0.4),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.lightbulb_outline_rounded,
+                        size: 18,
+                        color: colorScheme.onSurfaceVariant,
                       ),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: EdgeInsets.all(8.w),
-                          decoration: BoxDecoration(
-                            color: AppTheme.primaryViolet.withValues(
-                              alpha: 0.12,
-                            ),
-                            borderRadius: BorderRadius.circular(8.r),
-                          ),
-                          child: Icon(
-                            Icons.tips_and_updates_rounded,
-                            color: AppTheme.primaryViolet,
-                            size: 18.sp,
+                      SizedBox(width: 10.w),
+                      Expanded(
+                        child: Text(
+                          'Un sujet net sur un fond qui contraste donne '
+                          'un contour plus propre.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
                           ),
                         ),
-                        SizedBox(width: 12.w),
-                        Expanded(
-                          child: Text(
-                            'Les images avec des contours nets donnent de meilleurs résultats.',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: colorScheme.onSurfaceVariant,
-                              height: 1.4,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                  SizedBox(height: 16.h),
                 ],
               ),
             ),
@@ -167,88 +101,73 @@ class _ImagePickerPageMVVMState extends ConsumerState<ImagePickerPage>
     );
   }
 
-  Widget _buildSourceCard({
+  Widget _buildSourceSheet({
     required BuildContext context,
     required IconData icon,
     required String title,
     required String subtitle,
     required VoidCallback onTap,
-    required LinearGradient gradient,
-    required bool isLoading,
   }) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
     return Semantics(
       button: true,
-      enabled: !isLoading,
+      enabled: !_isSelecting,
       label: '$title. $subtitle',
       excludeSemantics: true,
-      child: GestureDetector(
-        onTap: isLoading
-            ? null
-            : () {
-                HapticFeedback.lightImpact();
-                onTap();
-              },
-        child: AnimatedOpacity(
-          opacity: isLoading ? 0.6 : 1.0,
-          duration: const Duration(milliseconds: 200),
-          child: Container(
-            decoration: BoxDecoration(
-              color: colorScheme.surface,
-              borderRadius: BorderRadius.circular(18.r),
-              border: Border.all(
-                color: colorScheme.outline.withValues(alpha: 0.5),
-              ),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 80.w,
-                  height: 80.w,
-                  margin: EdgeInsets.all(16.w),
-                  decoration: BoxDecoration(
-                    gradient: gradient,
-                    borderRadius: BorderRadius.circular(14.r),
+      child: AnimatedOpacity(
+        opacity: _isSelecting ? 0.6 : 1.0,
+        duration: const Duration(milliseconds: 200),
+        child: Material(
+          color: colorScheme.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(6),
+            side: BorderSide(color: colorScheme.outline),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: _isSelecting
+                ? null
+                : () {
+                    HapticFeedback.lightImpact();
+                    onTap();
+                  },
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 18.w, vertical: 22.h),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 32,
+                    height: 32,
+                    child: _isSelecting
+                        ? Padding(
+                            padding: const EdgeInsets.all(5),
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.5,
+                              color: colorScheme.primary,
+                            ),
+                          )
+                        : Icon(icon, size: 30, color: colorScheme.primary),
                   ),
-                  child: isLoading
-                      ? const Padding(
-                          padding: EdgeInsets.all(22),
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.5,
-                            color: Colors.white,
-                          ),
-                        )
-                      : Icon(icon, size: 32.sp, color: Colors.white),
-                ),
-                Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(vertical: 20.h),
+                  SizedBox(width: 16.w),
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(title, style: theme.textTheme.titleMedium),
-                        SizedBox(height: 4.h),
+                        Text(title, style: theme.textTheme.titleLarge),
+                        SizedBox(height: 2.h),
                         Text(
                           subtitle,
-                          style: theme.textTheme.bodySmall?.copyWith(
+                          style: theme.textTheme.bodyMedium?.copyWith(
                             color: colorScheme.onSurfaceVariant,
                           ),
                         ),
                       ],
                     ),
                   ),
-                ),
-                Padding(
-                  padding: EdgeInsets.only(right: 16.w),
-                  child: Icon(
-                    Icons.arrow_forward_ios_rounded,
-                    size: 14.sp,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -306,10 +225,7 @@ class _ImagePickerPageMVVMState extends ConsumerState<ImagePickerPage>
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Erreur lors de la sélection: $e'),
-            backgroundColor: Theme.of(context).colorScheme.error,
-          ),
+          SnackBar(content: Text('Impossible d\'ouvrir la photo : $e')),
         );
       }
     } finally {

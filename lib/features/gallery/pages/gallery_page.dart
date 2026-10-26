@@ -6,6 +6,9 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../core/models/app_image.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/utils/breakpoints.dart';
+import '../../../core/widgets/cut_line_painter.dart';
+import '../../../core/widgets/cutting_mat.dart';
+import '../../../core/widgets/sticker.dart';
 import '../../../core/widgets/banner_ad_widget.dart';
 import '../../../core/widgets/share_bottom_sheet.dart';
 import '../../image_processing/providers/image_view_model.dart';
@@ -24,12 +27,15 @@ class GalleryPage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Mes créations'),
-            if (stats.hasAnyImages)
+            const Text('Mes découpes'),
+            if (stats.completed > 0)
               Text(
-                '${stats.completed} image${stats.completed > 1 ? 's' : ''}',
-                style: theme.textTheme.labelSmall?.copyWith(
+                stats.completed > 1
+                    ? '${stats.completed} découpes'
+                    : '1 découpe',
+                style: theme.textTheme.bodySmall?.copyWith(
                   color: colorScheme.onSurfaceVariant,
                 ),
               ),
@@ -41,20 +47,18 @@ class GalleryPage extends ConsumerWidget {
           onPressed: () => context.popOrGoHome(),
         ),
         actions: [
-          if (stats.hasAnyImages)
+          if (completedImages.isNotEmpty)
             PopupMenuButton(
               icon: const Icon(Icons.more_vert_rounded),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
+              tooltip: 'Plus d\'options',
               itemBuilder: (context) => [
                 PopupMenuItem(
                   onTap: () => _shareMultipleImages(context, completedImages),
                   child: const Row(
                     children: [
-                      Icon(Icons.share_rounded, size: 20),
+                      Icon(Icons.ios_share_rounded, size: 20),
                       SizedBox(width: 12),
-                      Text('Partager tout'),
+                      Text('Tout partager'),
                     ],
                   ),
                 ),
@@ -80,16 +84,20 @@ class GalleryPage extends ConsumerWidget {
           SizedBox(width: 8.w),
         ],
       ),
-      body: state.isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : completedImages.isEmpty
-          ? _buildEmptyState(context)
-          : _buildGalleryGrid(context, ref, completedImages),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.pushToImagePicker(),
-        icon: const Icon(Icons.add_rounded),
-        label: const Text('Nouvelle'),
+      body: CuttingMat(
+        child: state.isLoading
+            ? const Center(child: CircularProgressIndicator())
+            : completedImages.isEmpty
+            ? _buildEmptyState(context)
+            : _buildGalleryGrid(context, ref, completedImages),
       ),
+      floatingActionButton: completedImages.isEmpty
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () => context.pushToImagePicker(),
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('Nouvelle photo'),
+            ),
       bottomNavigationBar: const SafeArea(child: BannerAdWidget()),
     );
   }
@@ -99,45 +107,44 @@ class GalleryPage extends ConsumerWidget {
     final colorScheme = theme.colorScheme;
 
     return Center(
-      child: Padding(
-        padding: EdgeInsets.all(40.w),
+      child: SingleChildScrollView(
+        padding: EdgeInsets.all(32.w),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 96.w,
-              height: 96.w,
-              decoration: BoxDecoration(
-                color: colorScheme.surfaceContainerHighest,
-                shape: BoxShape.circle,
-                border: Border.all(color: colorScheme.outline),
-              ),
-              child: Icon(
-                Icons.photo_library_outlined,
-                size: 40.sp,
-                color: colorScheme.onSurfaceVariant,
+            // An empty sticker slot, waiting for its first cutout.
+            SizedBox(
+              width: 120,
+              height: 140,
+              child: CustomPaint(
+                painter: CutLinePainter(color: colorScheme.outline),
+                child: Icon(
+                  Icons.content_cut_rounded,
+                  size: 32,
+                  color: colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
-            SizedBox(height: 24.h),
+            SizedBox(height: 28.h),
             Text(
-              'Aucune création',
+              'Aucune découpe pour l\'instant',
               style: theme.textTheme.headlineSmall,
               textAlign: TextAlign.center,
             ),
-            SizedBox(height: 12.h),
+            SizedBox(height: 8.h),
             Text(
-              'Tes images traitées apparaîtront ici.',
+              'Choisis une photo : le fond disparaît et ton sujet '
+              'atterrit ici.',
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: colorScheme.onSurfaceVariant,
-                height: 1.5,
               ),
               textAlign: TextAlign.center,
             ),
-            SizedBox(height: 32.h),
+            SizedBox(height: 28.h),
             FilledButton.icon(
               onPressed: () => context.pushToImagePicker(),
-              icon: const Icon(Icons.add_photo_alternate_rounded),
-              label: const Text('Créer ma première image'),
+              icon: const Icon(Icons.add_photo_alternate_outlined),
+              label: const Text('Choisir une photo'),
             ),
           ],
         ),
@@ -153,127 +160,73 @@ class GalleryPage extends ConsumerWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         return GridView.builder(
-          padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 100.h),
+          padding: EdgeInsets.fromLTRB(12.w, 8.h, 12.w, 100.h),
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: _crossAxisCountFor(constraints.maxWidth),
-            crossAxisSpacing: 12.w,
-            mainAxisSpacing: 12.h,
-            childAspectRatio: 0.82,
+            crossAxisSpacing: 4.w,
+            mainAxisSpacing: 4.h,
+            childAspectRatio: 0.8,
           ),
           itemCount: images.length,
           itemBuilder: (context, index) =>
-              _buildImageCard(context, ref, images[index]),
+              _buildStickerTile(context, ref, images[index]),
         );
       },
     );
   }
 
   // 2 columns on phones, more as the grid gets room on tablets/foldables —
-  // otherwise cards just stretch wider instead of showing more at once.
+  // otherwise tiles just stretch wider instead of showing more at once.
   int _crossAxisCountFor(double width) {
     if (width >= Breakpoints.expanded) return 4;
     if (width >= Breakpoints.medium) return 3;
     return 2;
   }
 
-  Widget _buildImageCard(BuildContext context, WidgetRef ref, AppImage image) {
+  // Stickers on a sheet are never perfectly square — a small, stable tilt
+  // per image (derived from its id) makes the grid read as a sticker sheet.
+  double _tiltFor(AppImage image) => ((image.id.hashCode % 5) - 2) * 0.014;
+
+  Widget _buildStickerTile(
+    BuildContext context,
+    WidgetRef ref,
+    AppImage image,
+  ) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
 
     return Semantics(
       button: true,
-      label: 'Image ${image.name}, créée ${_formatDate(image.createdAt)}',
+      label: 'Découpe du ${_formatDate(image.createdAt)}',
       hint: 'Appui long pour plus d\'options',
       excludeSemantics: true,
-      child: GestureDetector(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(6),
         onTap: () => _viewImage(context, image),
         onLongPress: () {
           HapticFeedback.mediumImpact();
           _showImageOptions(context, ref, image);
         },
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(16.r),
-          child: Container(
-            decoration: BoxDecoration(
-              color: colorScheme.surfaceContainerHighest,
-              border: Border.all(
-                color: colorScheme.outline.withValues(alpha: 0.4),
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(14.w, 14.w, 14.w, 8.h),
+          child: Column(
+            children: [
+              Expanded(
+                child: Transform.rotate(
+                  angle: _tiltFor(image),
+                  child: Sticker(
+                    outline: 4,
+                    child: _buildImageWidget(context, image),
+                  ),
+                ),
               ),
-              borderRadius: BorderRadius.circular(16.r),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      _buildImageWidget(context, image),
-                      // Gradient overlay at bottom
-                      Positioned(
-                        bottom: 0,
-                        left: 0,
-                        right: 0,
-                        child: Container(
-                          height: 40.h,
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.bottomCenter,
-                              end: Alignment.topCenter,
-                              colors: [
-                                Colors.black.withValues(alpha: 0.5),
-                                Colors.transparent,
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                      // Status badge
-                      if (image.processedPath != null)
-                        Positioned(
-                          top: 8.h,
-                          right: 8.w,
-                          child: Container(
-                            padding: EdgeInsets.all(4.w),
-                            decoration: const BoxDecoration(
-                              color: Color(0xFF22C55E),
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(
-                              Icons.check_rounded,
-                              color: Colors.white,
-                              size: 10.sp,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
+              SizedBox(height: 10.h),
+              Text(
+                _formatDate(image.createdAt),
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
-                // Info
-                Padding(
-                  padding: EdgeInsets.fromLTRB(10.w, 8.h, 10.w, 10.h),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        image.name,
-                        style: theme.textTheme.labelMedium,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      SizedBox(height: 2.h),
-                      Text(
-                        _formatDate(image.createdAt),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                          fontSize: 10.sp,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -284,11 +237,13 @@ class GalleryPage extends ConsumerWidget {
     final now = DateTime.now();
     final diff = now.difference(date);
     if (diff.inDays > 0) {
-      return 'Il y a ${diff.inDays}j';
+      return 'il y a ${diff.inDays} j';
     } else if (diff.inHours > 0) {
-      return 'Il y a ${diff.inHours}h';
+      return 'il y a ${diff.inHours} h';
+    } else if (diff.inMinutes > 0) {
+      return 'il y a ${diff.inMinutes} min';
     }
-    return 'Il y a ${diff.inMinutes}min';
+    return 'à l\'instant';
   }
 
   void _viewImage(BuildContext context, AppImage image) {
@@ -305,9 +260,10 @@ class GalleryPage extends ConsumerWidget {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Supprimer tout'),
+        title: const Text('Tout supprimer ?'),
         content: const Text(
-          'Êtes-vous sûr de vouloir supprimer toutes vos images ?',
+          'Toutes tes découpes seront effacées de l\'app. '
+          'Les images déjà enregistrées dans ta galerie restent.',
         ),
         actions: [
           TextButton(
@@ -332,9 +288,9 @@ class GalleryPage extends ConsumerWidget {
 
   void _shareMultipleImages(BuildContext context, List<AppImage> images) {
     if (images.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Aucune image à partager')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Aucune découpe à partager')),
+      );
       return;
     }
 
@@ -345,7 +301,7 @@ class GalleryPage extends ConsumerWidget {
 
     if (imagePaths.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Aucune image traitée à partager')),
+        const SnackBar(content: Text('Aucune découpe à partager')),
       );
       return;
     }
@@ -361,82 +317,48 @@ class GalleryPage extends ConsumerWidget {
     final colorScheme = Theme.of(context).colorScheme;
     showModalBottomSheet(
       context: context,
-      backgroundColor: Colors.transparent,
-      builder: (context) => Container(
-        decoration: BoxDecoration(
-          color: colorScheme.surface,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox(height: 8.h),
-              Container(
-                width: 36.w,
-                height: 4.h,
-                decoration: BoxDecoration(
-                  color: colorScheme.outline,
-                  borderRadius: BorderRadius.circular(2.r),
-                ),
-              ),
-              SizedBox(height: 16.h),
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: 20.w),
-                child: Text(
-                  image.name,
-                  style: Theme.of(context).textTheme.titleMedium,
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              SizedBox(height: 8.h),
+      builder: (sheetContext) => SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.open_in_full_rounded),
+              title: const Text('Ouvrir'),
+              onTap: () {
+                Navigator.of(sheetContext).pop();
+                _viewImage(context, image);
+              },
+            ),
+            if (image.processedPath != null)
               ListTile(
-                leading: Icon(
-                  Icons.visibility_rounded,
-                  color: colorScheme.primary,
-                ),
-                title: const Text('Voir'),
+                leading: const Icon(Icons.ios_share_rounded),
+                title: const Text('Partager'),
                 onTap: () {
-                  Navigator.of(context).pop();
-                  _viewImage(context, image);
+                  Navigator.of(sheetContext).pop();
+                  ShareBottomSheet.showForSingleImage(
+                    context: context,
+                    imagePath: image.processedPath!,
+                    onShareComplete: () {},
+                  );
                 },
               ),
-              if (image.processedPath != null)
-                ListTile(
-                  leading: Icon(
-                    Icons.share_rounded,
-                    color: colorScheme.primary,
-                  ),
-                  title: const Text('Partager'),
-                  onTap: () {
-                    Navigator.of(context).pop();
-                    ShareBottomSheet.showForSingleImage(
-                      context: context,
-                      imagePath: image.processedPath!,
-                      onShareComplete: () {},
-                    );
-                  },
-                ),
-              ListTile(
-                leading: Icon(
-                  Icons.delete_outline_rounded,
-                  color: colorScheme.error,
-                ),
-                title: Text(
-                  'Supprimer',
-                  style: TextStyle(color: colorScheme.error),
-                ),
-                onTap: () {
-                  Navigator.of(context).pop();
-                  _confirmDeleteSingle(context, ref, image);
-                },
+            ListTile(
+              leading: Icon(
+                Icons.delete_outline_rounded,
+                color: colorScheme.error,
               ),
-              SizedBox(height: 16.h),
-            ],
-          ),
+              title: Text(
+                'Supprimer',
+                style: TextStyle(color: colorScheme.error),
+              ),
+              onTap: () {
+                Navigator.of(sheetContext).pop();
+                _confirmDeleteSingle(context, ref, image);
+              },
+            ),
+            SizedBox(height: 8.h),
+          ],
         ),
       ),
     );
@@ -452,20 +374,18 @@ class GalleryPage extends ConsumerWidget {
       file,
       width: double.infinity,
       height: double.infinity,
-      fit: BoxFit.cover,
-      cacheWidth: (120 * (ScreenUtil().pixelRatio ?? 1)).round(),
-      cacheHeight: (150 * (ScreenUtil().pixelRatio ?? 1)).round(),
+      fit: BoxFit.contain,
+      cacheWidth: (180 * (ScreenUtil().pixelRatio ?? 1)).round(),
       errorBuilder: (_, __, ___) => _buildImagePlaceholder(context),
     );
   }
 
   Widget _buildImagePlaceholder(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    return Container(
-      color: colorScheme.surfaceContainerHighest,
+    return Center(
       child: Icon(
-        Icons.image_outlined,
-        size: 40.sp,
+        Icons.broken_image_outlined,
+        size: 32,
         color: colorScheme.onSurfaceVariant,
       ),
     );
@@ -479,8 +399,8 @@ class GalleryPage extends ConsumerWidget {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Supprimer l\'image'),
-        content: Text('Supprimer "${image.name}" ?'),
+        title: const Text('Supprimer cette découpe ?'),
+        content: const Text('Elle sera effacée de l\'app.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
@@ -495,10 +415,7 @@ class GalleryPage extends ConsumerWidget {
                   .deleteImage(image.id);
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('${image.name} supprimée'),
-                    backgroundColor: Colors.green,
-                  ),
+                  const SnackBar(content: Text('Découpe supprimée')),
                 );
               }
             },

@@ -3,10 +3,8 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:image_picker/image_picker.dart';
-import 'checkerboard_painter.dart';
-
-const _kChipSelectedBorderWidth = 2.5;
-const _kChipUnselectedBorderWidth = 1.0;
+import '../../../core/widgets/checkerboard.dart';
+import 'swatch.dart';
 
 class BackgroundImagePicker extends StatefulWidget {
   final Uint8List? selectedImageBytes;
@@ -61,37 +59,33 @@ class _BackgroundImagePickerState extends State<BackgroundImagePicker> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: 4.w),
-          child: Text(
-            'Image de fond',
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
+        Text(
+          'Image',
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: colorScheme.onSurfaceVariant,
           ),
         ),
         SizedBox(height: 10.h),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
+          clipBehavior: Clip.none,
           child: Row(
             children: [
               Padding(
                 padding: EdgeInsets.only(right: 8.w),
-                child: _ImageChip(
+                child: Swatch(
                   label: 'Aucune image de fond',
                   isSelected: widget.selectedImageBytes == null,
-                  primaryColor: colorScheme.primary,
                   onTap: () => widget.onImageSelected(null),
-                  child: CustomPaint(painter: const CheckerboardPainter()),
+                  child: const Checkerboard(cellSize: 6),
                 ),
               ),
               if (widget.selectedImageBytes != null)
                 Padding(
                   padding: EdgeInsets.only(right: 8.w),
-                  child: _ImageChip(
+                  child: Swatch(
                     label: 'Image de fond sélectionnée',
                     isSelected: true,
-                    primaryColor: colorScheme.primary,
                     onTap: () => widget.onImageSelected(null),
                     child: Image.memory(
                       widget.selectedImageBytes!,
@@ -99,86 +93,15 @@ class _BackgroundImagePickerState extends State<BackgroundImagePicker> {
                     ),
                   ),
                 ),
-              Semantics(
-                button: true,
-                enabled: !_isPicking,
+              SwatchAddButton(
                 label: 'Choisir une image de fond',
-                excludeSemantics: true,
-                child: GestureDetector(
-                  onTap: _isPicking ? null : _pickImage,
-                  child: Container(
-                    width: 36.w,
-                    height: 36.w,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: colorScheme.outline.withValues(alpha: 0.5),
-                        width: 1.5,
-                      ),
-                    ),
-                    child: _isPicking
-                        ? Padding(
-                            padding: EdgeInsets.all(10.w),
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: colorScheme.primary,
-                            ),
-                          )
-                        : Icon(
-                            Icons.add,
-                            size: 18.sp,
-                            color: colorScheme.onSurface,
-                          ),
-                  ),
-                ),
+                isLoading: _isPicking,
+                onTap: _pickImage,
               ),
             ],
           ),
         ),
       ],
-    );
-  }
-}
-
-class _ImageChip extends StatelessWidget {
-  final String label;
-  final bool isSelected;
-  final Color primaryColor;
-  final VoidCallback onTap;
-  final Widget child;
-
-  const _ImageChip({
-    required this.label,
-    required this.isSelected,
-    required this.primaryColor,
-    required this.onTap,
-    required this.child,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: label,
-      selected: isSelected,
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          width: 36.w,
-          height: 36.w,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: isSelected ? primaryColor : Colors.grey.shade300,
-              width: isSelected
-                  ? _kChipSelectedBorderWidth
-                  : _kChipUnselectedBorderWidth,
-            ),
-          ),
-          child: ClipOval(child: child),
-        ),
-      ),
     );
   }
 }

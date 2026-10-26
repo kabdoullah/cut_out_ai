@@ -26,10 +26,8 @@ class ErrorHandler extends ConsumerWidget {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(error),
-        backgroundColor: Theme.of(context).colorScheme.error,
         action: SnackBarAction(
           label: 'Fermer',
-          textColor: Colors.white,
           onPressed: () {
             ref.read(imageViewModelProvider.notifier).clearError();
           },

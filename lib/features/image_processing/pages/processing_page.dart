@@ -1,14 +1,15 @@
-import 'dart:math' as math;
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import '../../../core/models/app_image.dart';
 import '../../../core/models/app_state.dart';
 import '../../../core/router/app_router.dart';
-import '../../../core/models/app_image.dart';
-import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/breakpoints.dart';
+import '../../../core/widgets/cut_line_painter.dart';
+import '../../../core/widgets/cutting_mat.dart';
 import '../providers/image_view_model.dart';
-import '../widgets/image_status_widget.dart';
 
 class ProcessingPage extends ConsumerStatefulWidget {
   final String imagePath;
@@ -20,41 +21,12 @@ class ProcessingPage extends ConsumerStatefulWidget {
 }
 
 class _ProcessingPageMVVMState extends ConsumerState<ProcessingPage>
-    with TickerProviderStateMixin {
-  late AnimationController _ring1Controller;
-  late AnimationController _ring2Controller;
-  late AnimationController _ring3Controller;
-  late AnimationController _pulseController;
-  late AnimationController _dotsController;
-
-  @override
-  void initState() {
-    super.initState();
-    _ring1Controller = AnimationController(
-      duration: const Duration(seconds: 3),
-      vsync: this,
-    );
-
-    _ring2Controller = AnimationController(
-      duration: const Duration(milliseconds: 4500),
-      vsync: this,
-    );
-
-    _ring3Controller = AnimationController(
-      duration: const Duration(seconds: 6),
-      vsync: this,
-    );
-
-    _pulseController = AnimationController(
-      duration: const Duration(milliseconds: 1600),
-      vsync: this,
-    );
-
-    _dotsController = AnimationController(
-      duration: const Duration(milliseconds: 1200),
-      vsync: this,
-    );
-  }
+    with SingleTickerProviderStateMixin {
+  // Marching ants around the photo while the model runs.
+  late final AnimationController _antsController = AnimationController(
+    duration: const Duration(milliseconds: 900),
+    vsync: this,
+  );
 
   @override
   void didChangeDependencies() {
@@ -62,34 +34,19 @@ class _ProcessingPageMVVMState extends ConsumerState<ProcessingPage>
     _applyMotionPreference();
   }
 
-  // The rings/pulse loop forever while processing — freeze them under
-  // reduce-motion instead of spinning indefinitely regardless of the setting.
+  // The ants loop forever while processing — freeze them under reduce-motion
+  // instead of animating indefinitely regardless of the setting.
   void _applyMotionPreference() {
-    final reduceMotion = MediaQuery.of(context).disableAnimations;
-    if (reduceMotion) {
-      _ring1Controller.stop();
-      _ring2Controller.stop();
-      _ring3Controller.stop();
-      _pulseController.stop();
-      _dotsController.stop();
-    } else {
-      if (!_ring1Controller.isAnimating) _ring1Controller.repeat();
-      if (!_ring2Controller.isAnimating) _ring2Controller.repeat();
-      if (!_ring3Controller.isAnimating) {
-        _ring3Controller.repeat(reverse: true);
-      }
-      if (!_pulseController.isAnimating) _pulseController.repeat(reverse: true);
-      if (!_dotsController.isAnimating) _dotsController.repeat();
+    if (MediaQuery.of(context).disableAnimations) {
+      _antsController.stop();
+    } else if (!_antsController.isAnimating) {
+      _antsController.repeat();
     }
   }
 
   @override
   void dispose() {
-    _ring1Controller.dispose();
-    _ring2Controller.dispose();
-    _ring3Controller.dispose();
-    _pulseController.dispose();
-    _dotsController.dispose();
+    _antsController.dispose();
     super.dispose();
   }
 
@@ -100,28 +57,28 @@ class _ProcessingPageMVVMState extends ConsumerState<ProcessingPage>
 
     ref.listen<AppState>(imageViewModelProvider, (previous, next) {
       final currentImage = next.currentImage;
-      if (currentImage != null) {
-        if (currentImage.status.isCompleted &&
-            currentImage.processedPath != null) {
-          context.replaceWithResult(
-            originalPath: currentImage.originalPath,
-            processedPath: currentImage.processedPath!,
-            imageId: currentImage.id,
-          );
-        } else if (currentImage.status.isFailed) {
-          _showErrorDialog(context, next.error ?? 'Erreur inconnue');
-        }
+      if (currentImage != null &&
+          currentImage.status.isCompleted &&
+          currentImage.processedPath != null) {
+        context.replaceWithResult(
+          originalPath: currentImage.originalPath,
+          processedPath: currentImage.processedPath!,
+          imageId: currentImage.id,
+        );
       }
     });
 
     final state = ref.watch(imageViewModelProvider);
     final currentImage = state.currentImage;
+    final status = currentImage?.status ?? AppImageStatus.processing;
+    final failed = status.isFailed;
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
 
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
         actions: [
-          if (currentImage?.status.isProcessing == true)
+          if (status.isProcessing)
             TextButton(
               onPressed: () => context.popOrGoHome(),
               child: const Text('Annuler'),
@@ -129,378 +86,155 @@ class _ProcessingPageMVVMState extends ConsumerState<ProcessingPage>
           SizedBox(width: 8.w),
         ],
       ),
-      body: Center(
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 32.w),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              // Rings animation
-              _buildRingsAnimation(colorScheme),
-              SizedBox(height: 48.h),
-
-              // Status
-              if (currentImage != null) ...[
-                ImageStatusWidget(
-                  status: currentImage.status,
-                  onRetry: currentImage.status.isFailed
-                      ? () => ref
-                            .read(imageViewModelProvider.notifier)
-                            .retryProcessing(currentImage.id)
-                      : null,
-                ),
-                SizedBox(height: 16.h),
-              ],
-
-              // Main text
-              Text(
-                _getStatusText(
-                  currentImage?.status ?? AppImageStatus.processing,
-                ),
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-                textAlign: TextAlign.center,
+      body: CuttingMat(
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(24.w, 0, 24.w, 24.h),
+            child: ContentWidthLimiter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Center(
+                      child: _buildPhoto(
+                        currentImage?.originalPath ?? widget.imagePath,
+                        colorScheme,
+                        failed: failed,
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: 28.h),
+                  Text(_title(status), style: theme.textTheme.headlineLarge),
+                  SizedBox(height: 8.h),
+                  Text(
+                    _subtitle(status),
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  SizedBox(height: 24.h),
+                  if (failed)
+                    _buildFailureActions(currentImage)
+                  else if (!reduceMotion)
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(2),
+                      child: const LinearProgressIndicator(minHeight: 3),
+                    ),
+                ],
               ),
-              SizedBox(height: 10.h),
-
-              Text(
-                _getSubText(currentImage?.status ?? AppImageStatus.processing),
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                  height: 1.5,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              SizedBox(height: 48.h),
-
-              // Step indicators
-              if (state.isLoading) _buildStepIndicators(context, currentImage),
-            ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildRingsAnimation(ColorScheme colorScheme) {
-    return SizedBox(
-      width: 180.w,
-      height: 180.w,
+  Widget _buildPhoto(
+    String path,
+    ColorScheme colorScheme, {
+    required bool failed,
+  }) {
+    final file = File(path);
+    final photo = file.existsSync()
+        ? Image.file(
+            file,
+            fit: BoxFit.contain,
+            cacheWidth: 1080,
+            errorBuilder: (_, _, _) => _photoPlaceholder(colorScheme),
+          )
+        : _photoPlaceholder(colorScheme);
+
+    return Semantics(
+      image: true,
+      label: 'Photo en cours de détourage',
+      excludeSemantics: true,
       child: AnimatedBuilder(
-        animation: Listenable.merge([
-          _ring1Controller,
-          _ring2Controller,
-          _ring3Controller,
-          _pulseController,
-        ]),
-        builder: (context, _) {
-          return CustomPaint(
-            painter: _RingsPainter(
-              ring1Angle: _ring1Controller.value * 2 * math.pi,
-              ring2Angle: -_ring2Controller.value * 2 * math.pi,
-              ring3Scale: 0.85 + _ring3Controller.value * 0.08,
-              pulseScale: 0.92 + _pulseController.value * 0.08,
-              primaryColor: colorScheme.primary,
-              secondaryColor: AppTheme.accentFuchsia,
-              surfaceColor: colorScheme.surfaceContainerHighest,
-            ),
-            child: Center(
-              child: Container(
-                width: 64.w,
-                height: 64.w,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [colorScheme.primary, AppTheme.accentFuchsia],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: colorScheme.primary.withValues(alpha: 0.4),
-                      blurRadius: 24,
-                      spreadRadius: 4,
-                    ),
-                  ],
-                ),
-                child: Icon(
-                  Icons.auto_fix_high_rounded,
-                  size: 28.sp,
-                  color: Colors.white,
-                ),
-              ),
-            ),
-          );
-        },
+        animation: _antsController,
+        builder: (context, child) => CustomPaint(
+          foregroundPainter: CutLinePainter(
+            color: failed ? colorScheme.error : colorScheme.primary,
+            phase: _antsController.value * 12,
+            strokeWidth: 2,
+            radius: 4,
+          ),
+          child: child,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(2),
+            child: Opacity(opacity: failed ? 0.5 : 1, child: photo),
+          ),
+        ),
       ),
     );
   }
 
-  Widget _buildStepIndicators(BuildContext context, AppImage? currentImage) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final theme = Theme.of(context);
+  Widget _photoPlaceholder(ColorScheme colorScheme) {
+    return AspectRatio(
+      aspectRatio: 3 / 4,
+      child: ColoredBox(
+        color: colorScheme.surfaceContainerHighest,
+        child: Icon(
+          Icons.image_outlined,
+          size: 40,
+          color: colorScheme.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
 
-    const steps = [
-      (Icons.image_search_rounded, 'Analyse'),
-      (Icons.memory_rounded, 'IA'),
-      (Icons.check_circle_rounded, 'Résultat'),
-    ];
-
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
+  Widget _buildFailureActions(AppImage? currentImage) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (var i = 0; i < steps.length; i++) ...[
-          Column(
-            children: [
-              Container(
-                width: 40.w,
-                height: 40.w,
-                decoration: BoxDecoration(
-                  color: i == 1
-                      ? colorScheme.primary
-                      : colorScheme.surfaceContainerHighest,
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: i == 1 ? colorScheme.primary : colorScheme.outline,
-                    width: 1.5,
-                  ),
-                ),
-                child: Icon(
-                  steps[i].$1,
-                  size: 18.sp,
-                  color: i == 1 ? Colors.white : colorScheme.onSurfaceVariant,
-                ),
-              ),
-              SizedBox(height: 6.h),
-              Text(
-                steps[i].$2,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: i == 1
-                      ? colorScheme.primary
-                      : colorScheme.onSurfaceVariant,
-                  fontWeight: i == 1 ? FontWeight.w700 : FontWeight.w400,
-                ),
-              ),
-            ],
-          ),
-          if (i < steps.length - 1)
-            Padding(
-              padding: EdgeInsets.only(bottom: 20.h, left: 8.w, right: 8.w),
-              child: SizedBox(
-                width: 32.w,
-                child: Divider(color: colorScheme.outline, thickness: 1.5),
-              ),
-            ),
-        ],
+        FilledButton.icon(
+          onPressed: currentImage == null
+              ? null
+              : () {
+                  final viewModel = ref.read(imageViewModelProvider.notifier);
+                  viewModel.clearError();
+                  viewModel.retryProcessing(currentImage.id);
+                },
+          icon: const Icon(Icons.refresh_rounded),
+          label: const Text('Réessayer'),
+        ),
+        SizedBox(height: 8.h),
+        TextButton(
+          onPressed: () {
+            ref.read(imageViewModelProvider.notifier).clearError();
+            context.popOrGoHome();
+          },
+          child: const Text('Choisir une autre photo'),
+        ),
       ],
     );
   }
 
-  String _getStatusText(AppImageStatus status) {
+  String _title(AppImageStatus status) {
     switch (status) {
       case AppImageStatus.pending:
-        return 'Préparation...';
+        return 'Préparation';
       case AppImageStatus.processing:
-        return 'L\'IA traite votre image';
+        return 'Détourage en cours';
       case AppImageStatus.completed:
-        return 'Traitement terminé !';
+        return 'C\'est découpé';
       case AppImageStatus.failed:
-        return 'Quelque chose s\'est mal passé';
+        return 'Le détourage a échoué';
     }
   }
 
-  String _getSubText(AppImageStatus status) {
+  String _subtitle(AppImageStatus status) {
     switch (status) {
       case AppImageStatus.pending:
-        return 'Préparation du traitement';
       case AppImageStatus.processing:
-        return 'L\'intelligence artificielle supprime l\'arrière-plan. Quelques secondes suffisent.';
+        return 'Le modèle tourne sur ton téléphone. '
+            'Ça prend quelques secondes.';
       case AppImageStatus.completed:
-        return 'Ton image est prête !';
+        return 'Ouverture du résultat.';
       case AppImageStatus.failed:
-        return 'Le traitement a échoué. Essaie avec une autre image.';
+        return 'Réessaie, ou choisis une photo où le sujet est plus net.';
     }
   }
-
-  void _showErrorDialog(BuildContext context, String error) {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        title: Row(
-          children: [
-            Icon(
-              Icons.error_outline_rounded,
-              color: Theme.of(context).colorScheme.error,
-            ),
-            SizedBox(width: 8.w),
-            const Text('Erreur de traitement'),
-          ],
-        ),
-        content: Text(error),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-              context.popOrGoHome();
-            },
-            child: const Text('Retour'),
-          ),
-          FilledButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-              ref.read(imageViewModelProvider.notifier).clearError();
-              final currentImage = ref
-                  .read(imageViewModelProvider)
-                  .currentImage;
-              if (currentImage != null) {
-                ref
-                    .read(imageViewModelProvider.notifier)
-                    .retryProcessing(currentImage.id);
-              }
-            },
-            child: const Text('Réessayer'),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _RingsPainter extends CustomPainter {
-  final double ring1Angle;
-  final double ring2Angle;
-  final double ring3Scale;
-  final double pulseScale;
-  final Color primaryColor;
-  final Color secondaryColor;
-  final Color surfaceColor;
-
-  const _RingsPainter({
-    required this.ring1Angle,
-    required this.ring2Angle,
-    required this.ring3Scale,
-    required this.pulseScale,
-    required this.primaryColor,
-    required this.secondaryColor,
-    required this.surfaceColor,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final maxRadius = size.width / 2;
-
-    // Outer glow pulse
-    final glowPaint = Paint()
-      ..color = primaryColor.withValues(alpha: 0.06 * pulseScale)
-      ..style = PaintingStyle.fill;
-    canvas.drawCircle(center, maxRadius * pulseScale, glowPaint);
-
-    // Ring 3 — outermost, slow scale pulse
-    _drawDashedRing(
-      canvas,
-      center,
-      maxRadius * 0.95 * ring3Scale,
-      primaryColor.withValues(alpha: 0.15),
-      2,
-      24,
-    );
-
-    // Ring 2 — middle, counter-rotating arcs
-    _drawArcRing(
-      canvas,
-      center,
-      maxRadius * 0.78,
-      secondaryColor.withValues(alpha: 0.3),
-      ring2Angle,
-      3,
-    );
-
-    // Ring 1 — inner, rotating arc
-    _drawArcRing(
-      canvas,
-      center,
-      maxRadius * 0.62,
-      primaryColor.withValues(alpha: 0.6),
-      ring1Angle,
-      3.5,
-    );
-
-    // Inner circle background
-    final innerPaint = Paint()
-      ..color = surfaceColor.withValues(alpha: 0.4)
-      ..style = PaintingStyle.fill;
-    canvas.drawCircle(center, maxRadius * 0.42, innerPaint);
-  }
-
-  void _drawDashedRing(
-    Canvas canvas,
-    Offset center,
-    double radius,
-    Color color,
-    double strokeWidth,
-    int dashCount,
-  ) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth
-      ..strokeCap = StrokeCap.round;
-
-    final dashAngle = (2 * math.pi) / dashCount;
-    final gapFraction = 0.35;
-
-    for (var i = 0; i < dashCount; i++) {
-      final startAngle = i * dashAngle;
-      final sweepAngle = dashAngle * (1 - gapFraction);
-      canvas.drawArc(
-        Rect.fromCircle(center: center, radius: radius),
-        startAngle,
-        sweepAngle,
-        false,
-        paint,
-      );
-    }
-  }
-
-  void _drawArcRing(
-    Canvas canvas,
-    Offset center,
-    double radius,
-    Color color,
-    double startAngle,
-    double strokeWidth,
-  ) {
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth
-      ..strokeCap = StrokeCap.round;
-
-    // Background ring
-    paint.color = color.withValues(alpha: 0.15);
-    canvas.drawCircle(center, radius, paint);
-
-    // Arc with gradient sweep
-    paint.shader = SweepGradient(
-      colors: [Colors.transparent, color],
-      stops: const [0.0, 1.0],
-      transform: GradientRotation(startAngle),
-    ).createShader(Rect.fromCircle(center: center, radius: radius));
-    canvas.drawArc(
-      Rect.fromCircle(center: center, radius: radius),
-      startAngle,
-      math.pi * 1.4,
-      false,
-      paint,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_RingsPainter old) =>
-      old.ring1Angle != ring1Angle ||
-      old.ring2Angle != ring2Angle ||
-      old.ring3Scale != ring3Scale ||
-      old.pulseScale != pulseScale;
 }

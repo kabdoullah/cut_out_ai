@@ -1,318 +1,240 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+/// "Atelier de découpe" theme: the app is a cutting desk. Pages sit on a
+/// gridded cutting mat, content sits on paper sheets, and cutouts are shown
+/// as die-cut stickers. Violet is the single brand/action color.
 class AppTheme {
-  // Brand palette
+  // Brand
   static const Color primaryViolet = Color(0xFF7C3AED);
-  static const Color primaryVioletLight = Color(0xFF8B5CF6);
-  static const Color accentFuchsia = Color(0xFFD946EF);
-  static const Color accentCyan = Color(0xFF22D3EE);
-  static const Color errorRed = Color(0xFFEF4444);
+  static const Color primaryVioletLight = Color(0xFFA78BFA);
+  static const Color errorRed = Color(0xFFDC2626);
 
-  // Brand gradient — violet → fuchsia
-  static const LinearGradient brandGradient = LinearGradient(
-    colors: [primaryViolet, accentFuchsia],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
+  // Typefaces — one family (Bricolage Grotesque) at two optical sizes.
+  static const String textFont = 'Bricolage';
+  static const String displayFont = 'BricolageDisplay';
 
-  static const LinearGradient brandGradientSubtle = LinearGradient(
-    colors: [Color(0xFF7C3AED), Color(0xFF9333EA)],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
+  // Light: lavender-grey mat, white paper, violet-black ink.
+  static const Color _lightMat = Color(0xFFEEEBF5);
+  static const Color _lightPaper = Color(0xFFFFFFFF);
+  static const Color _lightInk = Color(0xFF17131F);
+  static const Color _lightSubInk = Color(0xFF5E5670);
+  static const Color _lightOutline = Color(0xFFD6CFE4);
 
-  // Light surface tokens
-  static const Color _lightBg = Color(0xFFFAF9FF);
-  static const Color _lightSurface = Color(0xFFFFFFFF);
-  static const Color _lightCard = Color(0xFFF3F0FF);
-  static const Color _lightText = Color(0xFF09090B);
-  static const Color _lightSubtext = Color(0xFF71717A);
-  static const Color _lightOutline = Color(0xFFE4E4E7);
-
-  // Dark surface tokens
-  static const Color _darkBg = Color(0xFF09090B);
-  static const Color _darkSurface = Color(0xFF18181B);
-  static const Color _darkCard = Color(0xFF27272A);
-  static const Color _darkText = Color(0xFFFAFAFA);
-  static const Color _darkSubtext = Color(0xFFA1A1AA);
-  static const Color _darkOutline = Color(0xFF3F3F46);
+  // Dark: night-violet mat, raised violet-grey paper.
+  static const Color _darkMat = Color(0xFF130F1E);
+  static const Color _darkPaper = Color(0xFF1F1930);
+  static const Color _darkInk = Color(0xFFF3F0F9);
+  static const Color _darkSubInk = Color(0xFFA9A1BD);
+  static const Color _darkOutline = Color(0xFF372E4F);
 
   static const ColorScheme _brandLightScheme = ColorScheme.light(
     primary: primaryViolet,
-    primaryContainer: Color(0xFFEDE9FE),
-    secondary: accentFuchsia,
-    secondaryContainer: Color(0xFFFCE7FF),
-    tertiary: accentCyan,
-    tertiaryContainer: Color(0xFFCFFAFE),
-    surface: _lightSurface,
-    surfaceContainerHighest: _lightCard,
-    surfaceContainerHigh: Color(0xFFF5F3FF),
-    surfaceContainer: Color(0xFFF8F7FF),
-    error: errorRed,
     onPrimary: Colors.white,
+    primaryContainer: Color(0xFFE9E0FD),
+    onPrimaryContainer: Color(0xFF3B1384),
+    secondary: Color(0xFF5E5670),
     onSecondary: Colors.white,
-    onTertiary: Colors.white,
-    onSurface: _lightText,
-    onSurfaceVariant: _lightSubtext,
+    secondaryContainer: Color(0xFFE6E1EF),
+    onSecondaryContainer: _lightInk,
+    surface: _lightPaper,
+    onSurface: _lightInk,
+    onSurfaceVariant: _lightSubInk,
+    surfaceContainerLowest: _lightPaper,
+    surfaceContainerLow: Color(0xFFF7F5FB),
+    surfaceContainer: Color(0xFFF3F0F9),
+    surfaceContainerHigh: _lightMat,
+    surfaceContainerHighest: Color(0xFFE4DFEE),
+    error: errorRed,
+    onError: Colors.white,
+    errorContainer: Color(0xFFFDE2E2),
+    onErrorContainer: Color(0xFF7F1D1D),
     outline: _lightOutline,
-    outlineVariant: Color(0xFFF4F4F5),
-    shadow: Color(0x1A09090B),
-    scrim: Color(0x8009090B),
+    outlineVariant: Color(0xFFE6E1EF),
+    inverseSurface: _lightInk,
+    onInverseSurface: _darkInk,
+    inversePrimary: primaryVioletLight,
+    shadow: Color(0xFF17131F),
+    scrim: Color(0xFF17131F),
   );
 
   static const ColorScheme _brandDarkScheme = ColorScheme.dark(
     primary: primaryVioletLight,
+    onPrimary: Color(0xFF1D0B45),
     primaryContainer: Color(0xFF4C1D95),
-    secondary: accentFuchsia,
-    secondaryContainer: Color(0xFF701A75),
-    tertiary: accentCyan,
-    tertiaryContainer: Color(0xFF164E63),
-    surface: _darkSurface,
-    surfaceContainerHighest: _darkCard,
-    surfaceContainerHigh: Color(0xFF1C1C1F),
-    surfaceContainer: Color(0xFF141417),
-    error: Color(0xFFFCA5A5),
-    onPrimary: Colors.white,
-    onSecondary: Colors.white,
-    onTertiary: _darkBg,
-    onSurface: _darkText,
-    onSurfaceVariant: _darkSubtext,
+    onPrimaryContainer: Color(0xFFEDE6FE),
+    secondary: Color(0xFFA9A1BD),
+    onSecondary: _darkMat,
+    secondaryContainer: Color(0xFF2B2440),
+    onSecondaryContainer: _darkInk,
+    surface: _darkPaper,
+    onSurface: _darkInk,
+    onSurfaceVariant: _darkSubInk,
+    surfaceContainerLowest: _darkMat,
+    surfaceContainerLow: Color(0xFF1A1529),
+    surfaceContainer: Color(0xFF221C34),
+    surfaceContainerHigh: Color(0xFF29223D),
+    surfaceContainerHighest: Color(0xFF312947),
+    error: Color(0xFFF87171),
+    onError: Color(0xFF450A0A),
+    errorContainer: Color(0xFF5B1A1A),
+    onErrorContainer: Color(0xFFFDE2E2),
     outline: _darkOutline,
-    outlineVariant: Color(0xFF29292D),
-    shadow: Color(0x33000000),
-    scrim: Color(0xB3000000),
-  );
-
-  // Manually-tuned surfaces that aren't part of ColorScheme (M3 folded
-  // "background" into "surface"). Brand mode keeps its own tinted values;
-  // a dynamic (Material You) scheme has no equivalent, so it derives these
-  // from the scheme itself.
-  static const _SurfaceTokens _brandLightTokens = _SurfaceTokens(
-    background: _lightBg,
-    card: _lightCard,
-  );
-
-  static const _SurfaceTokens _brandDarkTokens = _SurfaceTokens(
-    background: _darkBg,
-    card: _darkCard,
+    outlineVariant: Color(0xFF2A2340),
+    inverseSurface: _darkInk,
+    onInverseSurface: _lightInk,
+    inversePrimary: primaryViolet,
+    shadow: Colors.black,
+    scrim: Colors.black,
   );
 
   /// Light theme. Pass a harmonized dynamic [ColorScheme] (e.g. from
   /// `DynamicColorBuilder`) to theme the app from the system wallpaper
   /// (Material You) instead of the brand palette.
   static ThemeData light([ColorScheme? dynamicScheme]) {
-    if (dynamicScheme == null) {
-      return _build(_brandLightScheme, _brandLightTokens);
-    }
-    return _build(dynamicScheme, _SurfaceTokens.fromScheme(dynamicScheme));
+    if (dynamicScheme == null) return _build(_brandLightScheme, _lightMat);
+    return _build(dynamicScheme, dynamicScheme.surfaceContainerHigh);
   }
 
   /// Dark theme. Pass a harmonized dynamic [ColorScheme] (e.g. from
   /// `DynamicColorBuilder`) to theme the app from the system wallpaper
   /// (Material You) instead of the brand palette.
   static ThemeData dark([ColorScheme? dynamicScheme]) {
-    if (dynamicScheme == null) {
-      return _build(_brandDarkScheme, _brandDarkTokens);
-    }
-    return _build(dynamicScheme, _SurfaceTokens.fromScheme(dynamicScheme));
+    if (dynamicScheme == null) return _build(_brandDarkScheme, _darkMat);
+    return _build(dynamicScheme, dynamicScheme.surfaceContainerLowest);
   }
 
+  static TextStyle _display(double size, double tracking, Color color) =>
+      TextStyle(
+        fontFamily: displayFont,
+        fontSize: size,
+        fontWeight: FontWeight.w800,
+        letterSpacing: tracking,
+        height: 0.98,
+        color: color,
+      );
+
+  static TextStyle _text(
+    double size,
+    FontWeight weight,
+    Color color, {
+    double height = 1.45,
+    double tracking = 0,
+  }) => TextStyle(
+    fontFamily: textFont,
+    fontSize: size,
+    fontWeight: weight,
+    height: height,
+    letterSpacing: tracking,
+    color: color,
+  );
+
+  // Modular scale ~1.25 from a 16px body.
   static TextTheme _textTheme(Color color) {
     return TextTheme(
-      displayLarge: TextStyle(
-        fontFamily: 'Outfit',
-        fontSize: 56,
-        fontWeight: FontWeight.w800,
-        letterSpacing: -2,
-        color: color,
-      ),
-      displayMedium: TextStyle(
-        fontFamily: 'Outfit',
-        fontSize: 44,
-        fontWeight: FontWeight.w700,
-        letterSpacing: -1.5,
-        color: color,
-      ),
-      displaySmall: TextStyle(
-        fontFamily: 'Outfit',
-        fontSize: 36,
-        fontWeight: FontWeight.w700,
-        letterSpacing: -1,
-        color: color,
-      ),
-      headlineLarge: TextStyle(
-        fontFamily: 'Outfit',
-        fontSize: 30,
-        fontWeight: FontWeight.w700,
-        letterSpacing: -0.5,
-        color: color,
-      ),
-      headlineMedium: TextStyle(
-        fontFamily: 'Outfit',
-        fontSize: 26,
-        fontWeight: FontWeight.w600,
-        letterSpacing: -0.3,
-        color: color,
-      ),
-      headlineSmall: TextStyle(
-        fontFamily: 'Outfit',
-        fontSize: 22,
-        fontWeight: FontWeight.w600,
-        letterSpacing: -0.2,
-        color: color,
-      ),
-      titleLarge: TextStyle(
-        fontFamily: 'Outfit',
-        fontSize: 18,
-        fontWeight: FontWeight.w600,
-        letterSpacing: -0.1,
-        color: color,
-      ),
-      titleMedium: TextStyle(
-        fontFamily: 'Outfit',
-        fontSize: 16,
-        fontWeight: FontWeight.w500,
-        color: color,
-      ),
-      titleSmall: TextStyle(
-        fontFamily: 'Outfit',
-        fontSize: 14,
-        fontWeight: FontWeight.w600,
-        letterSpacing: 0.1,
-        color: color,
-      ),
-      bodyLarge: TextStyle(
-        fontFamily: 'Nunito',
-        fontSize: 16,
-        fontWeight: FontWeight.w400,
-        color: color,
-      ),
-      bodyMedium: TextStyle(
-        fontFamily: 'Nunito',
-        fontSize: 14,
-        fontWeight: FontWeight.w400,
-        color: color,
-      ),
-      bodySmall: TextStyle(
-        fontFamily: 'Nunito',
-        fontSize: 12,
-        fontWeight: FontWeight.w400,
-        color: color,
-      ),
-      labelLarge: TextStyle(
-        fontFamily: 'Outfit',
-        fontSize: 14,
-        fontWeight: FontWeight.w600,
-        letterSpacing: 0.5,
-        color: color,
-      ),
-      labelMedium: TextStyle(
-        fontFamily: 'Outfit',
-        fontSize: 12,
-        fontWeight: FontWeight.w500,
-        letterSpacing: 0.4,
-        color: color,
-      ),
-      labelSmall: TextStyle(
-        fontFamily: 'Outfit',
-        fontSize: 10,
-        fontWeight: FontWeight.w500,
-        letterSpacing: 0.6,
-        color: color,
-      ),
-    ).apply(bodyColor: color, displayColor: color, decorationColor: color);
+      displayLarge: _display(56, -2.0, color),
+      displayMedium: _display(48, -1.6, color),
+      displaySmall: _display(38, -1.2, color),
+      headlineLarge: _display(32, -0.9, color),
+      headlineMedium: _display(28, -0.7, color),
+      headlineSmall: _text(22, FontWeight.w700, color, height: 1.2),
+      titleLarge: _text(19, FontWeight.w700, color, height: 1.25),
+      titleMedium: _text(16, FontWeight.w600, color, height: 1.3),
+      titleSmall: _text(14, FontWeight.w600, color, height: 1.3),
+      bodyLarge: _text(16, FontWeight.w400, color, height: 1.5),
+      bodyMedium: _text(14, FontWeight.w400, color),
+      bodySmall: _text(12.5, FontWeight.w400, color, height: 1.4),
+      labelLarge: _text(15, FontWeight.w600, color, height: 1.2),
+      labelMedium: _text(13, FontWeight.w500, color, height: 1.2),
+      labelSmall: _text(11.5, FontWeight.w500, color, height: 1.2),
+    );
   }
 
-  static ThemeData _build(ColorScheme colorScheme, _SurfaceTokens tokens) {
+  static ThemeData _build(ColorScheme colorScheme, Color mat) {
     final isDark = colorScheme.brightness == Brightness.dark;
+    final textTheme = _textTheme(colorScheme.onSurface);
+    const buttonShape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.all(Radius.circular(10)),
+    );
+    const buttonPadding = EdgeInsets.symmetric(horizontal: 20, vertical: 14);
+    final buttonText = textTheme.labelLarge;
 
     return ThemeData(
       useMaterial3: true,
       brightness: colorScheme.brightness,
-      textTheme: _textTheme(colorScheme.onSurface),
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: tokens.background,
+      fontFamily: textFont,
+      textTheme: textTheme,
+      scaffoldBackgroundColor: mat,
       appBarTheme: AppBarTheme(
         elevation: 0,
         scrolledUnderElevation: 0,
-        centerTitle: true,
-        backgroundColor: tokens.background,
+        centerTitle: false,
+        backgroundColor: mat,
+        surfaceTintColor: Colors.transparent,
         foregroundColor: colorScheme.onSurface,
         systemOverlayStyle: isDark
-            ? SystemUiOverlayStyle.light
-            : SystemUiOverlayStyle.dark,
-        titleTextStyle: TextStyle(
-          fontFamily: 'Outfit',
-          fontSize: 18,
-          fontWeight: FontWeight.w600,
-          color: colorScheme.onSurface,
-          letterSpacing: -0.2,
-        ),
+            ? SystemUiOverlayStyle.light.copyWith(
+                statusBarColor: Colors.transparent,
+              )
+            : SystemUiOverlayStyle.dark.copyWith(
+                statusBarColor: Colors.transparent,
+              ),
+        titleTextStyle: textTheme.titleLarge,
       ),
       cardTheme: CardThemeData(
         elevation: 0,
+        margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: const BorderRadius.all(Radius.circular(16)),
+          borderRadius: const BorderRadius.all(Radius.circular(6)),
           side: BorderSide(color: colorScheme.outline),
         ),
         color: colorScheme.surface,
-        shadowColor: Colors.transparent,
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(64, 54),
+          padding: buttonPadding,
+          shape: buttonShape,
+          textStyle: buttonText,
+        ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           elevation: 0,
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          textStyle: const TextStyle(
-            fontFamily: 'Outfit',
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ),
-      filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          textStyle: const TextStyle(
-            fontFamily: 'Outfit',
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
-          ),
+          minimumSize: const Size(64, 54),
+          padding: buttonPadding,
+          shape: buttonShape,
+          textStyle: buttonText,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
+          minimumSize: const Size(64, 48),
+          padding: buttonPadding,
+          shape: buttonShape,
+          foregroundColor: colorScheme.onSurface,
+          backgroundColor: colorScheme.surface,
           side: BorderSide(color: colorScheme.outline),
-          textStyle: const TextStyle(
-            fontFamily: 'Outfit',
-            fontSize: 15,
-            fontWeight: FontWeight.w500,
-          ),
+          textStyle: buttonText,
         ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(shape: buttonShape, textStyle: buttonText),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: tokens.card,
+        fillColor: colorScheme.surface,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide(color: colorScheme.outline),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide(color: colorScheme.outline),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide(color: colorScheme.primary, width: 2),
         ),
       ),
@@ -322,57 +244,68 @@ class AppTheme {
         thickness: 1,
       ),
       iconTheme: IconThemeData(color: colorScheme.onSurface, size: 24),
-      chipTheme: ChipThemeData(
-        backgroundColor: tokens.card,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        side: BorderSide(color: colorScheme.outline),
-        labelStyle: TextStyle(
-          fontFamily: 'Outfit',
-          fontSize: 12,
-          fontWeight: FontWeight.w500,
-          color: colorScheme.onSurface,
+      listTileTheme: ListTileThemeData(
+        iconColor: colorScheme.onSurfaceVariant,
+        titleTextStyle: textTheme.titleMedium,
+        subtitleTextStyle: textTheme.bodySmall?.copyWith(
+          color: colorScheme.onSurfaceVariant,
         ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: colorScheme.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+          side: BorderSide(color: colorScheme.outline),
+        ),
+        textStyle: textTheme.bodyMedium,
+      ),
+      sliderTheme: SliderThemeData(
+        activeTrackColor: colorScheme.primary,
+        inactiveTrackColor: colorScheme.outline,
+        thumbColor: colorScheme.primary,
+      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: colorScheme.primary,
+        linearTrackColor: colorScheme.outline,
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        contentTextStyle: const TextStyle(fontFamily: 'Nunito', fontSize: 14),
-        backgroundColor: isDark ? tokens.card : null,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        backgroundColor: colorScheme.inverseSurface,
+        contentTextStyle: textTheme.bodyMedium?.copyWith(
+          color: colorScheme.onInverseSurface,
+        ),
+        actionTextColor: colorScheme.inversePrimary,
       ),
       dialogTheme: DialogThemeData(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        elevation: 8,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        elevation: 0,
         backgroundColor: colorScheme.surface,
+        surfaceTintColor: Colors.transparent,
+        titleTextStyle: textTheme.titleLarge,
+        contentTextStyle: textTheme.bodyMedium?.copyWith(
+          color: colorScheme.onSurfaceVariant,
+        ),
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: colorScheme.surface,
+        surfaceTintColor: Colors.transparent,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
         ),
         showDragHandle: true,
+        dragHandleColor: colorScheme.outline,
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: colorScheme.primary,
         foregroundColor: colorScheme.onPrimary,
-        elevation: 4,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        elevation: 0,
+        highlightElevation: 0,
+        extendedTextStyle: buttonText,
+        shape: buttonShape,
       ),
-    );
-  }
-}
-
-// Surfaces that Material 3's ColorScheme doesn't model on its own
-// (scaffold "background" and the tinted card fill used for inputs/chips).
-class _SurfaceTokens {
-  final Color background;
-  final Color card;
-
-  const _SurfaceTokens({required this.background, required this.card});
-
-  factory _SurfaceTokens.fromScheme(ColorScheme scheme) {
-    return _SurfaceTokens(
-      background: scheme.surface,
-      card: scheme.surfaceContainerHighest,
     );
   }
 }

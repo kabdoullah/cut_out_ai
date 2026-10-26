@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'checkerboard_painter.dart';
+import '../../../core/widgets/checkerboard.dart';
+import 'swatch.dart';
 
 class BackgroundColorPicker extends StatelessWidget {
   final Color? selectedColor;
@@ -46,54 +47,33 @@ class BackgroundColorPicker extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: 4.w),
-          child: Text(
-            'Couleur de fond',
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
+        Text(
+          'Couleur',
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: colorScheme.onSurfaceVariant,
           ),
         ),
         SizedBox(height: 10.h),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
+          clipBehavior: Clip.none,
           child: Row(
             children: [
               for (var i = 0; i < _presets.length; i++)
                 Padding(
                   padding: EdgeInsets.only(right: 8.w),
-                  child: _ColorSwatch(
-                    color: _presets[i],
+                  child: Swatch(
                     label: _presetLabels[i],
                     isSelected: selectedColor == _presets[i],
                     onTap: () => onColorSelected(_presets[i]),
-                    primaryColor: colorScheme.primary,
+                    child: _presets[i] == null
+                        ? const Checkerboard(cellSize: 6)
+                        : ColoredBox(color: _presets[i]!),
                   ),
                 ),
-              Semantics(
-                button: true,
+              SwatchAddButton(
                 label: 'Plus de couleurs',
-                excludeSemantics: true,
-                child: GestureDetector(
-                  onTap: () => _showMoreColors(context),
-                  child: Container(
-                    width: 36.w,
-                    height: 36.w,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: colorScheme.outline.withValues(alpha: 0.5),
-                        width: 1.5,
-                      ),
-                    ),
-                    child: Icon(
-                      Icons.add,
-                      size: 18.sp,
-                      color: colorScheme.onSurface,
-                    ),
-                  ),
-                ),
+                onTap: () => _showMoreColors(context),
               ),
             ],
           ),
@@ -148,8 +128,7 @@ class BackgroundColorPicker extends StatelessWidget {
                           color: color,
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: Colors.grey.shade300,
-                            width: 1,
+                            color: Theme.of(ctx).colorScheme.outline,
                           ),
                         ),
                       ),
@@ -165,51 +144,6 @@ class BackgroundColorPicker extends StatelessWidget {
             child: const Text('Annuler'),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _ColorSwatch extends StatelessWidget {
-  final Color? color;
-  final String label;
-  final bool isSelected;
-  final VoidCallback onTap;
-  final Color primaryColor;
-
-  const _ColorSwatch({
-    required this.color,
-    required this.label,
-    required this.isSelected,
-    required this.onTap,
-    required this.primaryColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: label,
-      selected: isSelected,
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          width: 36.w,
-          height: 36.w,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: isSelected ? primaryColor : Colors.grey.shade300,
-              width: isSelected ? 2.5 : 1,
-            ),
-          ),
-          child: ClipOval(
-            child: color == null
-                ? CustomPaint(painter: const CheckerboardPainter())
-                : ColoredBox(color: color!),
-          ),
-        ),
       ),
     );
   }

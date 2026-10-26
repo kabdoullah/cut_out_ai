@@ -72,12 +72,13 @@ Routes are defined as constants in `AppRoutes` (`lib/core/router/app_router.dart
 
 ### UI Infrastructure
 - `ScreenUtilInit` design size: 375x812 (iPhone X)
-- App-level wrappers in `main.dart` builder: `ErrorHandler > LoadingOverlay` (there is no connectivity banner/service — the app has no network dependency)
+- App-level wrapper in `main.dart` builder: `ErrorHandler` only (there is no connectivity banner/service — the app has no network dependency). There is no global loading overlay: `ProcessingPage` owns the processing UI
+- Visual identity ("atelier de découpe"): pages sit on `CuttingMat` (gridded background), cutouts are shown as die-cut stickers via `Sticker` (white outline from the child's dilated alpha — needs room around it inside clipping parents), transparency uses the themed `Checkerboard`, dashed cut lines use `CutLinePainter` — all in `lib/core/widgets/`. Violet is the only accent; type is Bricolage Grotesque (`AppTheme.textFont` / `AppTheme.displayFont` for the 96pt optical size)
 
 ## Configuration
 
 - `lib/core/config/app_config.dart` — constants (10MB image size limit, Play Store link)
-- Assets: `assets/icons/` (app icon), `assets/splash/` (splash screen), `assets/fonts/` (Outfit, Nunito)
+- Assets: `assets/icons/` (app icon), `assets/splash/` (splash screen), `assets/fonts/` (Bricolage Grotesque, OFL — text and 96pt display cuts)
 - Android splash screen configured manually per the [Android 12+ SplashScreen API](https://docs.flutter.dev/platform-integration/android/splash-screen) (no `flutter_native_splash` dependency): `android/app/src/main/res/{values,values-night}/styles.xml` (pre-Android 12 `windowBackground`) and `{values-v31,values-night-v31}/styles.xml` (`windowSplashScreenBackground`/`windowSplashScreenAnimatedIcon`/`windowSplashScreenIconBackgroundColor`). Edit the XML/drawables directly to change the splash — there's no generator step to rerun
 
 ## Platform Support

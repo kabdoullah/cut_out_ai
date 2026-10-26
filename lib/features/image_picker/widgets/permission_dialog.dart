@@ -77,7 +77,7 @@ class PermissionDialog extends StatelessWidget {
 
             navigator.pop(); // Fermer le dialog d'abord
 
-            final granted = await _requestPermission();
+            final granted = await PermissionService.requestCameraPermission();
             if (granted) {
               onGranted();
             } else {
@@ -89,14 +89,6 @@ class PermissionDialog extends StatelessWidget {
         ),
       ],
     );
-  }
-
-  Future<bool> _requestPermission() async {
-    if (icon == Icons.camera_alt) {
-      return await PermissionService.requestCameraPermission();
-    } else {
-      return await PermissionService.requestGalleryPermission();
-    }
   }
 
   void _showSettingsDialogWithNavigator(
@@ -170,22 +162,6 @@ class PermissionDialog extends StatelessWidget {
         message:
             '${AppConfig.appName} a besoin de l\'appareil photo pour prendre la photo à détourer.',
         icon: Icons.camera_alt,
-        onGranted: onGranted,
-      ),
-    );
-  }
-
-  static void showGalleryPermissionDialog(
-    BuildContext context,
-    VoidCallback onGranted,
-  ) {
-    showDialog(
-      context: context,
-      builder: (context) => PermissionDialog(
-        title: 'Accès à la galerie',
-        message:
-            '${AppConfig.appName} a besoin d\'accéder à ta galerie pour choisir la photo à détourer.',
-        icon: Icons.photo_library,
         onGranted: onGranted,
       ),
     );

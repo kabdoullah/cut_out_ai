@@ -60,8 +60,8 @@ Routes are defined as constants in `AppRoutes` (`lib/core/router/app_router.dart
 - **`imageProcessingServiceProvider`** — composes `BackgroundRemovalService` (currently `LocalMlBackgroundRemovalService`) + `FileService`
 - **`fileServiceProvider`** — saves processed/original images to the app documents directory; also does background color/image compositing
 - **`storageServiceProvider`** — persists `List<AppImage>` to `SharedPreferences` as JSON (encode/decode offloaded to `Isolate.run`); auto-clears storage if corrupted JSON is detected on load
-- **`GalleryService`** (static, not a provider) — saves images to the system gallery via `gal`, with a `permission_handler` fallback that branches on Android SDK version (Android 13+ uses `Permission.photos`, older uses `Permission.storage`)
-- **`PermissionService`** (static, not a provider) — camera/gallery permission requests, separate from `GalleryService`'s own permission handling
+- **`GalleryService`** (static, not a provider) — saves images to the system gallery via `gal`, which handles its own access (`Gal.hasAccess`/`requestAccess`); no media-read permission is involved
+- **`PermissionService`** (static, not a provider) — camera permission + opening app settings. There is deliberately **no gallery permission**: picking goes through the system photo picker (`image_picker`), and `READ_MEDIA_IMAGES/VIDEO/AUDIO` are stripped in `AndroidManifest.xml` (`tools:node="remove"`, `open_filex` declares them) to comply with Google Play's photo/video permissions policy — don't reintroduce them
 - **`DeviceService`** — opens app settings (used when a permission is permanently denied)
 - **`ShareService`** / `ShareBottomSheet` — share sheet for results
 

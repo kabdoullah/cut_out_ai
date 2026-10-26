@@ -56,6 +56,10 @@ class _ProcessingPageMVVMState extends ConsumerState<ProcessingPage>
     final colorScheme = theme.colorScheme;
 
     ref.listen<AppState>(imageViewModelProvider, (previous, next) {
+      // Only the visible page swaps itself for the result: pushReplacement
+      // replaces the top route, so a call from a page underneath would
+      // replace the wrong one and leave this page stranded in the stack.
+      if (!(ModalRoute.of(context)?.isCurrent ?? false)) return;
       final currentImage = next.currentImage;
       if (currentImage != null &&
           currentImage.status.isCompleted &&

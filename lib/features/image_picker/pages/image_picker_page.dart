@@ -29,6 +29,10 @@ class _ImagePickerPageMVVMState extends ConsumerState<ImagePickerPage> {
     final colorScheme = theme.colorScheme;
 
     ref.listen<AppState>(imageViewModelProvider, (previous, next) {
+      // Earlier pickers stay mounted under their result pages ("Nouvelle
+      // photo" pushes a fresh one); only the visible picker may navigate,
+      // otherwise each of them would push its own ProcessingPage.
+      if (!(ModalRoute.of(context)?.isCurrent ?? false)) return;
       if (next.currentImage != null && next.currentImage!.status.isProcessing) {
         context.pushToProcessing(next.currentImage!.originalPath);
       }
@@ -69,7 +73,7 @@ class _ImagePickerPageMVVMState extends ConsumerState<ImagePickerPage> {
                     icon: Icons.photo_library_outlined,
                     title: 'Choisir dans la galerie',
                     subtitle: 'Une photo déjà sur ton téléphone',
-                    onTap: _handleGallerySelection,
+                    onTap: () => _selectImage(ImageSource.gallery),
                   ),
                   const Spacer(),
                   Row(
@@ -187,21 +191,6 @@ class _ImagePickerPageMVVMState extends ConsumerState<ImagePickerPage> {
       return;
     }
     await _selectImage(ImageSource.camera);
-  }
-
-  Future<void> _handleGallerySelection() async {
-    if (_isSelecting) return;
-    final hasPermission = await PermissionService.requestGalleryPermission();
-    if (!hasPermission) {
-      if (mounted) {
-        PermissionDialog.showGalleryPermissionDialog(
-          context,
-          () => _selectImage(ImageSource.gallery),
-        );
-      }
-      return;
-    }
-    await _selectImage(ImageSource.gallery);
   }
 
   Future<void> _selectImage(ImageSource source) async {

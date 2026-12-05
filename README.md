@@ -12,6 +12,8 @@ Application Flutter qui supprime l'arrière-plan des photos **directement sur l'
 - Partage des créations
 - Support mode clair/sombre
 
+Liste détaillée : [FEATURES.md](FEATURES.md)
+
 ## Comment fonctionne l'IA on-device
 
 ### Vue d'ensemble
@@ -192,7 +194,6 @@ Toute classe qui implémente `BackgroundRemovalService` peut être branchée san
 | `flutter_riverpod ^3.0.0` | State management |
 | `go_router ^16.2.1` | Navigation |
 | `image_background_remover ^2.0.0` | Pipeline ML on-device |
-| `flutter_screenutil ^5.9.3` | UI responsive |
 | `image_picker ^1.2.0` | Caméra / galerie |
 | `gal ^2.3.2` | Export galerie système |
 | `share_plus ^10.1.2` | Partage |

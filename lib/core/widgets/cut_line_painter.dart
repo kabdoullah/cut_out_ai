@@ -1,6 +1,6 @@
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A dashed "cut here" line along a shape — marching ants when [phase]
 /// animates, a line being traced when [progress] animates.

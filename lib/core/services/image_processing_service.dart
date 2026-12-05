@@ -24,9 +24,13 @@ class ImageProcessingService {
     return _fileService.persistOriginalImage(pickedImagePath, imageName);
   }
 
-  Future<String> removeBackground(String imagePath) async {
+  Future<String> removeBackground(
+    String imagePath, {
+    void Function(RemovalStage stage)? onStage,
+  }) async {
     final processedBytes = await _backgroundRemovalService.removeBackground(
       imagePath,
+      onStage: onStage,
     );
     final originalFileName = imagePath.split('/').last;
     return _fileService.saveProcessedImage(processedBytes, originalFileName);

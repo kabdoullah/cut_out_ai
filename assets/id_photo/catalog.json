@@ -1,0 +1,631 @@
+{
+ "_comment": "Données d'exemple issues de la maquette : à vérifier auprès des administrations avant publication.",
+ "version": 1,
+ "popular": [
+  "CI",
+  "SN",
+  "CM",
+  "ML"
+ ],
+ "formats": {
+  "std_35x45": {
+   "widthMm": 35,
+   "heightMm": 45,
+   "headRatio": 0.76,
+   "crownRatio": 0.09,
+   "background": "#F4F4F5",
+   "backgroundLabel": "blanc uni"
+  },
+  "fr_35x45": {
+   "widthMm": 35,
+   "heightMm": 45,
+   "headRatio": 0.76,
+   "crownRatio": 0.09,
+   "background": "#E5E7EB",
+   "backgroundLabel": "clair uni",
+   "keepBackground": true
+  },
+  "us_51x51": {
+   "widthMm": 51,
+   "heightMm": 51,
+   "headRatio": 0.6,
+   "crownRatio": 0.14,
+   "background": "#FFFFFF",
+   "backgroundLabel": "blanc uni"
+  },
+  "us_600px": {
+   "widthMm": 51,
+   "heightMm": 51,
+   "widthPx": 600,
+   "heightPx": 600,
+   "headRatio": 0.6,
+   "crownRatio": 0.14,
+   "background": "#FFFFFF",
+   "backgroundLabel": "blanc uni"
+  }
+ },
+ "countries": [
+  {
+   "code": "FR",
+   "name": "France",
+   "flag": {
+    "vertical": true,
+    "colors": [
+     "#0055A4",
+     "#FFFFFF",
+     "#EF4135"
+    ]
+   },
+   "documents": [
+    {
+     "id": "passport",
+     "name": "Passeport",
+     "icon": "passport",
+     "format": "fr_35x45"
+    },
+    {
+     "id": "cni",
+     "name": "Carte d'identité",
+     "icon": "card",
+     "format": "fr_35x45"
+    },
+    {
+     "id": "permis",
+     "name": "Permis de conduire",
+     "icon": "car",
+     "format": "fr_35x45"
+    },
+    {
+     "id": "sejour",
+     "name": "Titre de séjour",
+     "icon": "residence",
+     "format": "fr_35x45"
+    }
+   ]
+  },
+  {
+   "code": "CI",
+   "name": "Côte d'Ivoire",
+   "flag": {
+    "vertical": true,
+    "colors": [
+     "#F77F00",
+     "#FFFFFF",
+     "#009E60"
+    ]
+   },
+   "documents": [
+    {
+     "id": "passport",
+     "name": "Passeport",
+     "icon": "passport"
+    },
+    {
+     "id": "cni",
+     "name": "Carte d'identité",
+     "icon": "card"
+    },
+    {
+     "id": "permis",
+     "name": "Permis de conduire",
+     "icon": "car"
+    }
+   ]
+  },
+  {
+   "code": "BE",
+   "name": "Belgique",
+   "flag": {
+    "vertical": true,
+    "colors": [
+     "#000000",
+     "#FDDA24",
+     "#EF3340"
+    ]
+   },
+   "documents": [
+    {
+     "id": "passport",
+     "name": "Passeport",
+     "icon": "passport"
+    },
+    {
+     "id": "eid",
+     "name": "Carte eID",
+     "icon": "card"
+    }
+   ]
+  },
+  {
+   "code": "US",
+   "name": "États-Unis",
+   "flag": {
+    "vertical": false,
+    "colors": [
+     "#B22234",
+     "#FFFFFF",
+     "#B22234"
+    ],
+    "canton": "#3C3B6E"
+   },
+   "documents": [
+    {
+     "id": "passport",
+     "name": "Passeport",
+     "icon": "passport",
+     "format": "us_51x51"
+    },
+    {
+     "id": "visa",
+     "name": "Visa",
+     "icon": "visa",
+     "variants": [
+      {
+       "id": "paper",
+       "name": "Dossier papier",
+       "detail": "51 × 51 mm, à imprimer",
+       "format": "us_51x51"
+      },
+      {
+       "id": "online",
+       "name": "Formulaire en ligne",
+       "detail": "600 × 600 px, fichier JPEG",
+       "format": "us_600px"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "DE",
+   "name": "Allemagne",
+   "flag": {
+    "vertical": false,
+    "colors": [
+     "#000000",
+     "#DD0000",
+     "#FFCE00"
+    ]
+   },
+   "documents": [
+    {
+     "id": "passport",
+     "name": "Passeport",
+     "icon": "passport"
+    },
+    {
+     "id": "cni",
+     "name": "Carte d'identité",
+     "icon": "card"
+    }
+   ]
+  },
+  {
+   "code": "IT",
+   "name": "Italie",
+   "flag": {
+    "vertical": true,
+    "colors": [
+     "#009246",
+     "#FFFFFF",
+     "#CE2B37"
+    ]
+   },
+   "documents": [
+    {
+     "id": "passport",
+     "name": "Passeport",
+     "icon": "passport"
+    }
+   ]
+  },
+  {
+   "code": "ML",
+   "name": "Mali",
+   "flag": {
+    "vertical": true,
+    "colors": [
+     "#14B53A",
+     "#FCD116",
+     "#CE1126"
+    ]
+   },
+   "documents": [
+    {
+     "id": "passport",
+     "name": "Passeport",
+     "icon": "passport"
+    },
+    {
+     "id": "cni",
+     "name": "Carte d'identité",
+     "icon": "card"
+    }
+   ]
+  },
+  {
+   "code": "GN",
+   "name": "Guinée",
+   "flag": {
+    "vertical": true,
+    "colors": [
+     "#CE1126",
+     "#FCD116",
+     "#009460"
+    ]
+   },
+   "documents": [
+    {
+     "id": "passport",
+     "name": "Passeport",
+     "icon": "passport"
+    }
+   ]
+  },
+  {
+   "code": "NL",
+   "name": "Pays-Bas",
+   "flag": {
+    "vertical": false,
+    "colors": [
+     "#AE1C28",
+     "#FFFFFF",
+     "#21468B"
+    ]
+   },
+   "documents": [
+    {
+     "id": "passport",
+     "name": "Passeport",
+     "icon": "passport"
+    }
+   ]
+  },
+  {
+   "code": "IE",
+   "name": "Irlande",
+   "flag": {
+    "vertical": true,
+    "colors": [
+     "#169B62",
+     "#FFFFFF",
+     "#FF883E"
+    ]
+   },
+   "documents": [
+    {
+     "id": "passport",
+     "name": "Passeport",
+     "icon": "passport"
+    }
+   ]
+  },
+  {
+   "code": "AT",
+   "name": "Autriche",
+   "flag": {
+    "vertical": false,
+    "colors": [
+     "#ED2939",
+     "#FFFFFF",
+     "#ED2939"
+    ]
+   },
+   "documents": [
+    {
+     "id": "passport",
+     "name": "Passeport",
+     "icon": "passport"
+    }
+   ]
+  },
+  {
+   "code": "HU",
+   "name": "Hongrie",
+   "flag": {
+    "vertical": false,
+    "colors": [
+     "#CD2A3E",
+     "#FFFFFF",
+     "#436F4D"
+    ]
+   },
+   "documents": [
+    {
+     "id": "passport",
+     "name": "Passeport",
+     "icon": "passport"
+    }
+   ]
+  },
+  {
+   "code": "RO",
+   "name": "Roumanie",
+   "flag": {
+    "vertical": true,
+    "colors": [
+     "#002B7F",
+     "#FCD116",
+     "#CE1126"
+    ]
+   },
+   "documents": [
+    {
+     "id": "passport",
+     "name": "Passeport",
+     "icon": "passport"
+    }
+   ]
+  },
+  {
+   "code": "TD",
+   "name": "Tchad",
+   "flag": {
+    "vertical": true,
+    "colors": [
+     "#002664",
+     "#FECB00",
+     "#C60C30"
+    ]
+   },
+   "documents": [
+    {
+     "id": "passport",
+     "name": "Passeport",
+     "icon": "passport"
+    }
+   ]
+  },
+  {
+   "code": "GA",
+   "name": "Gabon",
+   "flag": {
+    "vertical": false,
+    "colors": [
+     "#009E60",
+     "#FCD116",
+     "#3A75C4"
+    ]
+   },
+   "documents": []
+  },
+  {
+   "code": "NG",
+   "name": "Nigeria",
+   "flag": {
+    "vertical": true,
+    "colors": [
+     "#008751",
+     "#FFFFFF",
+     "#008751"
+    ]
+   },
+   "documents": [
+    {
+     "id": "passport",
+     "name": "Passeport",
+     "icon": "passport"
+    }
+   ]
+  },
+  {
+   "code": "LU",
+   "name": "Luxembourg",
+   "flag": {
+    "vertical": false,
+    "colors": [
+     "#ED2939",
+     "#FFFFFF",
+     "#00A1DE"
+    ]
+   },
+   "documents": [
+    {
+     "id": "passport",
+     "name": "Passeport",
+     "icon": "passport"
+    }
+   ]
+  },
+  {
+   "code": "BG",
+   "name": "Bulgarie",
+   "flag": {
+    "vertical": false,
+    "colors": [
+     "#FFFFFF",
+     "#00966E",
+     "#D62612"
+    ]
+   },
+   "documents": [
+    {
+     "id": "passport",
+     "name": "Passeport",
+     "icon": "passport"
+    }
+   ]
+  },
+  {
+   "code": "SN",
+   "name": "Sénégal",
+   "flag": {
+    "vertical": true,
+    "colors": [
+     "#00853F",
+     "#FDEF42",
+     "#E31B23"
+    ]
+   },
+   "documents": [
+    {
+     "id": "passport",
+     "name": "Passeport",
+     "icon": "passport"
+    },
+    {
+     "id": "cni",
+     "name": "Carte d'identité",
+     "icon": "card"
+    }
+   ]
+  },
+  {
+   "code": "CM",
+   "name": "Cameroun",
+   "flag": {
+    "vertical": true,
+    "colors": [
+     "#007A5E",
+     "#CE1126",
+     "#FCD116"
+    ]
+   },
+   "documents": [
+    {
+     "id": "passport",
+     "name": "Passeport",
+     "icon": "passport"
+    },
+    {
+     "id": "cni",
+     "name": "Carte d'identité",
+     "icon": "card"
+    }
+   ]
+  },
+  {
+   "code": "BF",
+   "name": "Burkina Faso",
+   "flag": {
+    "vertical": false,
+    "colors": [
+     "#EF2B2D",
+     "#009E49"
+    ]
+   },
+   "documents": [
+    {
+     "id": "passport",
+     "name": "Passeport",
+     "icon": "passport"
+    },
+    {
+     "id": "cni",
+     "name": "Carte d'identité",
+     "icon": "card"
+    }
+   ]
+  },
+  {
+   "code": "NE",
+   "name": "Niger",
+   "flag": {
+    "vertical": false,
+    "colors": [
+     "#E05206",
+     "#FFFFFF",
+     "#0DB02B"
+    ]
+   },
+   "documents": [
+    {
+     "id": "passport",
+     "name": "Passeport",
+     "icon": "passport"
+    },
+    {
+     "id": "cni",
+     "name": "Carte d'identité",
+     "icon": "card"
+    }
+   ]
+  },
+  {
+   "code": "MA",
+   "name": "Maroc",
+   "flag": {
+    "vertical": false,
+    "colors": [
+     "#C1272D"
+    ]
+   },
+   "documents": [
+    {
+     "id": "passport",
+     "name": "Passeport",
+     "icon": "passport"
+    },
+    {
+     "id": "cni",
+     "name": "Carte d'identité",
+     "icon": "card"
+    }
+   ]
+  },
+  {
+   "code": "DZ",
+   "name": "Algérie",
+   "flag": {
+    "vertical": true,
+    "colors": [
+     "#006633",
+     "#FFFFFF"
+    ]
+   },
+   "documents": [
+    {
+     "id": "passport",
+     "name": "Passeport",
+     "icon": "passport"
+    },
+    {
+     "id": "cni",
+     "name": "Carte d'identité",
+     "icon": "card"
+    }
+   ]
+  },
+  {
+   "code": "TN",
+   "name": "Tunisie",
+   "flag": {
+    "vertical": false,
+    "colors": [
+     "#E70013"
+    ]
+   },
+   "documents": [
+    {
+     "id": "passport",
+     "name": "Passeport",
+     "icon": "passport"
+    },
+    {
+     "id": "cni",
+     "name": "Carte d'identité",
+     "icon": "card"
+    }
+   ]
+  },
+  {
+   "code": "GH",
+   "name": "Ghana",
+   "flag": {
+    "vertical": false,
+    "colors": [
+     "#CE1126",
+     "#FCD116",
+     "#006B3F"
+    ]
+   },
+   "documents": [
+    {
+     "id": "passport",
+     "name": "Passeport",
+     "icon": "passport"
+    }
+   ]
+  }
+ ]
+}

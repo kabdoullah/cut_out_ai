@@ -2,9 +2,11 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
 import 'dart:typed_data';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:image/image.dart' as img;
 import 'package:path_provider/path_provider.dart';
+
+import 'sticker_renderer.dart';
 
 // Top-level — required by Isolate.run
 Uint8List _compositeAndEncodePng(_CompositeRequest request) {
@@ -184,6 +186,14 @@ class FileService {
     }
   }
 
+  /// Renders [cutoutPath] as a die-cut sticker (white outline, transparent
+  /// background) off the main thread; returns the temp PNG's path.
+  Future<String> createSticker(String cutoutPath) async {
+    final bytes = await File(cutoutPath).readAsBytes();
+    final sticker = await Isolate.run(() => StickerRenderer.render(bytes));
+    return saveTempImage(sticker, 'sticker');
+  }
+
   Future<Uint8List> applyBackgroundImage(
     String imagePath,
     Uint8List backgroundImageBytes,
@@ -194,7 +204,7 @@ class FileService {
         sourceBytes: sourceBytes,
         backgroundBytes: backgroundImageBytes,
       );
-      return Isolate.run(() => _compositeWithImageBackground(request));
+      return await Isolate.run(() => _compositeWithImageBackground(request));
     } catch (e) {
       throw FileServiceException(
         'Impossible d\'appliquer l\'image de fond: $e',
@@ -218,7 +228,7 @@ class FileService {
         backgroundAlpha: (backgroundColor.a * 255.0).round().clamp(0, 255),
       );
 
-      return Isolate.run(() => _compositeAndEncodePng(request));
+      return await Isolate.run(() => _compositeAndEncodePng(request));
     } catch (e) {
       throw FileServiceException(
         'Impossible d\'appliquer la couleur de fond: $e',

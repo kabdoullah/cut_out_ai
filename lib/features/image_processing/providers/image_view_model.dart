@@ -35,30 +35,42 @@ class ImageViewModel extends Notifier<AppState> {
         isLoading: false,
         isInitialized: true,
       );
-    } catch (e) {
+    } catch (_) {
       state = state.copyWith(
         isLoading: false,
-        error: 'Erreur lors de l\'initialisation: $e',
+        error: 'Tes créations n\'ont pas pu être chargées.',
         isInitialized: true,
       );
     }
   }
 
+  /// Persists the picked photo, adds it to the creations and removes its
+  /// background. Progress and failure are reported through
+  /// [AppState.processingStage] and [AppState.failure].
   Future<void> processImage(String imagePath, String imageName) async {
+    // Forget the previous image right away, so the processing screen never
+    // shows a stale result while the new photo is being copied.
+    state = state.copyWith(
+      clearCurrentImage: true,
+      clearError: true,
+      clearProgress: true,
+      processingStage: RemovalStage.preparing,
+    );
+
     // `imagePath` comes from the picker's transient cache/temp directory,
     // which the OS can purge at any time. Persist a durable copy first so
     // the original stays displayable for as long as the processed image
     // does (see FileService.persistOriginalImage). This step runs before
-    // any AppImage exists in state, so its failure is handled on its own —
-    // the later catch clauses key off `newImage.id` and would never see it.
+    // any AppImage exists in state, so its failure is handled on its own.
     final String persistedOriginalPath;
     try {
       persistedOriginalPath = await _imageProcessingService
           .persistOriginalImage(imagePath, imageName);
-    } catch (e) {
+    } catch (_) {
       state = state.copyWith(
         isLoading: false,
-        error: 'Impossible d\'enregistrer l\'image originale: $e',
+        clearProgress: true,
+        failure: const ProcessingFailure.failed(),
       );
       return;
     }
@@ -69,34 +81,44 @@ class ImageViewModel extends Notifier<AppState> {
     );
 
     state = state.addImage(newImage);
-    state = state.startProcessing(newImage.id);
+    await _removeBackground(newImage);
+  }
+
+  /// Runs the removal again on the same image, in place.
+  Future<void> retryProcessing(String imageId) async {
+    final image = state.images.where((img) => img.id == imageId).firstOrNull;
+    if (image == null) return;
+    state = state.copyWith(currentImage: image);
+    await _removeBackground(image);
+  }
+
+  Future<void> _removeBackground(AppImage image) async {
+    state = state.startProcessing(image.id);
 
     try {
       final processedPath = await _imageProcessingService.removeBackground(
-        persistedOriginalPath,
+        image.originalPath,
+        onStage: (stage) {
+          if (state.currentImage?.id == image.id) {
+            state = state.copyWith(processingStage: stage);
+          }
+        },
       );
-
-      state = state.completeProcessing(newImage.id, processedPath);
-
-      await _storageService.saveImages(state.images);
-    } on BackgroundRemovalException catch (e) {
-      state = state.failProcessing(newImage.id, e.message);
-      await _storageService.saveImages(state.images);
-    } on StorageException catch (e) {
-      state = state.failProcessing(newImage.id, 'Sauvegarde: ${e.message}');
-    } catch (e) {
-      state = state.failProcessing(newImage.id, 'Erreur inattendue: $e');
-      await _storageService.saveImages(state.images);
+      state = state.completeProcessing(image.id, processedPath);
+    } on ImageTooLargeException catch (e) {
+      state = state.failProcessing(
+        image.id,
+        ProcessingFailure.tooLarge(e.sizeMB),
+      );
+    } catch (_) {
+      state = state.failProcessing(image.id, const ProcessingFailure.failed());
     }
-  }
 
-  Future<void> retryProcessing(String imageId) async {
     try {
-      final image = state.images.firstWhere((img) => img.id == imageId);
-      state = state.startProcessing(imageId);
-      await processImage(image.originalPath, image.name);
-    } catch (e) {
-      state = state.failProcessing(imageId, 'Échec du retry: $e');
+      await _storageService.saveImages(state.images);
+    } on StorageException {
+      // The result is on screen and in memory; it will be persisted with
+      // the next successful save.
     }
   }
 
@@ -105,23 +127,36 @@ class ImageViewModel extends Notifier<AppState> {
       final image = state.images.firstWhere((img) => img.id == imageId);
       await _storageService.deleteImage(imageId, state.images);
       state = state.removeImage(imageId);
-
-      await _fileService.deleteFile(image.originalPath);
-      final processedPath = image.processedPath;
-      if (processedPath != null) {
-        await _fileService.deleteFile(processedPath);
-      }
-    } catch (e) {
-      state = state.copyWith(error: 'Erreur lors de la suppression: $e');
+      await _deleteImageFiles(image);
+    } catch (_) {
+      state = state.copyWith(
+        error: 'La découpe n\'a pas pu être supprimée. Réessaie.',
+      );
     }
   }
 
   Future<void> clearAllImages() async {
     try {
+      final images = state.images;
       await _storageService.clearImages();
       state = state.clearAllImages();
-    } catch (e) {
-      state = state.copyWith(error: 'Erreur lors du nettoyage: $e');
+      for (final image in images) {
+        await _deleteImageFiles(image);
+      }
+    } catch (_) {
+      state = state.copyWith(
+        error: 'Les découpes n\'ont pas pu être supprimées. Réessaie.',
+      );
+    }
+  }
+
+  /// Removes the image's files from app storage (copies already saved to the
+  /// system gallery are untouched).
+  Future<void> _deleteImageFiles(AppImage image) async {
+    await _fileService.deleteFile(image.originalPath);
+    final processedPath = image.processedPath;
+    if (processedPath != null) {
+      await _fileService.deleteFile(processedPath);
     }
   }
 
@@ -131,8 +166,8 @@ class ImageViewModel extends Notifier<AppState> {
       final updated = image.copyWith(processedPath: newPath);
       state = state.updateImage(updated);
       await _storageService.saveImages(state.images);
-    } catch (e) {
-      state = state.copyWith(error: 'Erreur mise à jour chemin: $e');
+    } catch (_) {
+      state = state.copyWith(error: 'La découpe n\'a pas pu être mise à jour.');
     }
   }
 

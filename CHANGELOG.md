@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.3.0] - 2026-12-05
+
+• Nouveau design : Studio, Mes créations et Réglages
+• Photo d'identité : choisis ton pays et ton document, l'app vérifie le visage, redresse, cadre aux bonnes dimensions et prépare la planche à imprimer (PDF)
+• Stickers : exporte ta découpe avec un contour blanc
+• Appui long sur une image pour la copier
+• Plus de couleurs de fond et comparaison avant / après
+• Tout reste sur ton téléphone, même hors connexion
+
 ## [1.2.0] - 2026-04-20
 
 ### Added

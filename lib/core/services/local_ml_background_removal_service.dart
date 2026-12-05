@@ -37,23 +37,26 @@ class LocalMlBackgroundRemovalService implements BackgroundRemovalService {
   }
 
   @override
-  Future<Uint8List> removeBackground(String imagePath) async {
+  Future<Uint8List> removeBackground(
+    String imagePath, {
+    void Function(RemovalStage stage)? onStage,
+  }) async {
     try {
+      onStage?.call(RemovalStage.preparing);
       await initialize();
 
       final imageFile = File(imagePath);
       final stat = await imageFile.stat();
       final sizeMB = stat.size / (1024 * 1024);
       if (sizeMB > AppConfig.maxImageSizeMB) {
-        throw BackgroundRemovalException(
-          'Image trop volumineuse (${sizeMB.toStringAsFixed(1)}MB). Maximum: ${AppConfig.maxImageSizeMB}MB',
-        );
+        throw ImageTooLargeException(sizeMB);
       }
 
       final imageBytes = await imageFile.readAsBytes();
       debugPrint('🖼️ ML traitement: ${sizeMB.toStringAsFixed(2)}MB');
 
       // ONNX inference — must stay on main isolate (returns ui.Image)
+      onStage?.call(RemovalStage.removing);
       final uiImage = await BackgroundRemover.instance.removeBg(imageBytes);
 
       // Raw RGBA export: fast memory copy, no compression
@@ -69,7 +72,8 @@ class LocalMlBackgroundRemovalService implements BackgroundRemovalService {
       }
 
       // PNG compression (DEFLATE) in background isolate — frees main thread
-      return Isolate.run(
+      onStage?.call(RemovalStage.encoding);
+      return await Isolate.run(
         () => _encodeRawRgbaToPng(
           _RawImageData(byteData.buffer.asUint8List(), width, height),
         ),

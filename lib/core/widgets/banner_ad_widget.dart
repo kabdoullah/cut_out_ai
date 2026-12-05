@@ -19,11 +19,15 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
   @override
   void initState() {
     super.initState();
-    _bannerAd = AdService.createBannerAd(
-      onLoaded: () {
-        if (mounted) setState(() => _isLoaded = true);
-      },
-    );
+    // The SDK starts in the background: request the banner once it is ready.
+    AdService.ready.then((_) {
+      if (!mounted) return;
+      _bannerAd = AdService.createBannerAd(
+        onLoaded: () {
+          if (mounted) setState(() => _isLoaded = true);
+        },
+      );
+    }, onError: (_) {});
   }
 
   @override

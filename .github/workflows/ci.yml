@@ -52,9 +52,6 @@ jobs:
       - name: Analyze code
         run: flutter analyze
 
-      - name: Run custom lint (Riverpod)
-        run: dart run custom_lint
-
       - name: Run tests
         run: flutter test --coverage
 

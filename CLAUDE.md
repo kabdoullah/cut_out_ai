@@ -16,7 +16,7 @@ flutter test                      # Run tests
 flutter build apk
 ```
 
-Note: `riverpod_lint`/`custom_lint` are dev dependencies in `pubspec.yaml` but are **not** wired into `analysis_options.yaml` (no `analyzer: plugins:` section) — `flutter analyze` only runs `flutter_lints` today.
+Note: `riverpod_lint` is a dev dependency in `pubspec.yaml` but is **not** wired into `analysis_options.yaml` (no `plugins:` section) — `flutter analyze` only runs `flutter_lints` today. There is no `custom_lint` step anymore.
 
 ## Architecture
 

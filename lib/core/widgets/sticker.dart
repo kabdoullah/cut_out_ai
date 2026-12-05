@@ -1,6 +1,6 @@
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Renders a transparent cutout as a die-cut sticker: a white border that
 /// follows the subject's silhouette (the child's alpha, dilated) plus a soft

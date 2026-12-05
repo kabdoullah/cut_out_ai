@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'package:cutout_ai/core/services/file_service.dart';
 import 'package:cutout_ai/core/services/image_processing_service.dart';
 import 'package:cutout_ai/features/result/providers/result_view_model.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -95,5 +95,23 @@ void main() {
         'temp:cutout_share:2',
       ]);
     });
+  });
+
+  test('"Aucune" keeps the picked image so it can be selected again', () {
+    final bytes = Uint8List.fromList([7]);
+    viewModel().selectBackgroundImage(bytes);
+    viewModel().selectBackgroundImage(null);
+    expect(state().backgroundImageBytes, isNull);
+    expect(state().pickedImageBytes, bytes);
+
+    viewModel().selectBackgroundColor(Colors.blue);
+    expect(state().pickedImageBytes, bytes);
+  });
+
+  test('changing the background brings "Enregistrer" back', () {
+    container.read(resultViewModelProvider(args).notifier).state =
+        const ResultState(isSaved: true);
+    viewModel().selectBackgroundColor(Colors.white);
+    expect(state().isSaved, isFalse);
   });
 }

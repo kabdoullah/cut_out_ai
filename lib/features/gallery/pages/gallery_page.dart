@@ -1,149 +1,311 @@
-import 'dart:io';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../../core/models/app_image.dart';
 import '../../../core/router/app_router.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/utils/breakpoints.dart';
-import '../../../core/widgets/cut_line_painter.dart';
-import '../../../core/widgets/cutting_mat.dart';
-import '../../../core/widgets/sticker.dart';
+import '../../../core/widgets/app_sheet.dart';
+import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/banner_ad_widget.dart';
+import '../../../core/widgets/confirm_dialog.dart';
+import '../../../core/widgets/rise.dart';
+import '../../../core/widgets/section_label.dart';
 import '../../../core/widgets/share_bottom_sheet.dart';
+import '../../../core/widgets/square_icon_button.dart';
+import '../../../core/widgets/sticker.dart';
+import '../../id_photo/widgets/id_face.dart';
 import '../../image_processing/providers/image_view_model.dart';
+import '../../image_processing/start_cutout.dart';
+import '../models/creation_sections.dart';
+import '../widgets/creation_tile.dart';
 
+/// "Mes créations": every cutout, grouped by date. A tap opens it in
+/// large; sharing and deleting everything live in the ⋯ menu.
 class GalleryPage extends ConsumerWidget {
   const GalleryPage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(imageViewModelProvider);
-    final stats = ref.watch(imageStatsProvider);
-    final completedImages = ref.watch(completedImagesProvider);
+    final isLoading = ref.watch(isLoadingProvider);
+    final creations = ref.watch(completedImagesProvider);
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Mes découpes'),
-            if (stats.completed > 0)
-              Text(
-                stats.completed > 1
-                    ? '${stats.completed} découpes'
-                    : '1 découpe',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                ),
-              ),
-          ],
-        ),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded),
-          tooltip: 'Retour',
-          onPressed: () => context.popOrGoHome(),
-        ),
-        actions: [
-          if (completedImages.isNotEmpty)
-            PopupMenuButton(
-              icon: const Icon(Icons.more_vert_rounded),
-              tooltip: 'Plus d\'options',
-              itemBuilder: (context) => [
-                PopupMenuItem(
-                  onTap: () => _shareMultipleImages(context, completedImages),
-                  child: const Row(
-                    children: [
-                      Icon(Icons.ios_share_rounded, size: 20),
-                      SizedBox(width: 12),
-                      Text('Tout partager'),
-                    ],
+    return Column(
+      children: [
+        Expanded(
+          child: ContentWidthLimiter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Rise(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Semantics(
+                                header: true,
+                                child: Text(
+                                  'Mes créations',
+                                  style: theme.textTheme.headlineLarge,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                _countLabel(creations.length),
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  fontSize: 13.5,
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (creations.isNotEmpty)
+                          SquareIconButton(
+                            icon: Icons.more_horiz_rounded,
+                            tooltip: 'Plus d\'options',
+                            onPressed: () => _openMenu(context, ref, creations),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
-                PopupMenuItem(
-                  onTap: () => _confirmClearAll(context, ref),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.delete_outline_rounded,
-                        size: 20,
-                        color: colorScheme.error,
-                      ),
-                      const SizedBox(width: 12),
-                      Text(
-                        'Tout supprimer',
-                        style: TextStyle(color: colorScheme.error),
-                      ),
-                    ],
-                  ),
+                Expanded(
+                  child: isLoading && creations.isEmpty
+                      ? const Center(child: CircularProgressIndicator())
+                      : creations.isEmpty
+                      ? const _EmptyState()
+                      : _CreationGrid(creations: creations),
                 ),
               ],
             ),
-          SizedBox(width: 8.w),
-        ],
-      ),
-      body: CuttingMat(
-        child: state.isLoading
-            ? const Center(child: CircularProgressIndicator())
-            : completedImages.isEmpty
-            ? _buildEmptyState(context)
-            : _buildGalleryGrid(context, ref, completedImages),
-      ),
-      floatingActionButton: completedImages.isEmpty
-          ? null
-          : FloatingActionButton.extended(
-              onPressed: () => context.pushToImagePicker(),
-              icon: const Icon(Icons.add_rounded),
-              label: const Text('Nouvelle photo'),
-            ),
-      bottomNavigationBar: const SafeArea(child: BannerAdWidget()),
+          ),
+        ),
+        const BannerAdWidget(),
+      ],
     );
   }
 
-  Widget _buildEmptyState(BuildContext context) {
+  static String _countLabel(int count) => switch (count) {
+    0 => 'Rien pour l\'instant',
+    1 => '1 découpe',
+    _ => '$count découpes',
+  };
+
+  static List<String> _paths(List<AppImage> creations) => [
+    for (final image in creations)
+      if (image.processedPath != null) image.processedPath!,
+  ];
+
+  void _openMenu(
+    BuildContext context,
+    WidgetRef ref,
+    List<AppImage> creations,
+  ) {
+    final paths = _paths(creations);
+    showAppSheet<void>(
+      context,
+      builder: (sheetContext) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SheetTitle('Mes créations'),
+          SheetActionRow(
+            icon: Icons.ios_share_rounded,
+            title: 'Tout partager',
+            subtitle: ShareActions.countLabel(paths.length),
+            onTap: () {
+              Navigator.of(sheetContext).pop();
+              ShareActions.shareAll(context, paths);
+            },
+          ),
+          SheetActionRow(
+            icon: Icons.delete_outline_rounded,
+            title: 'Tout supprimer',
+            subtitle: 'Efface les découpes de l\'app',
+            destructive: true,
+            onTap: () {
+              Navigator.of(sheetContext).pop();
+              _confirmDeleteAll(context, ref, creations.length);
+            },
+          ),
+          const SheetCancelButton(),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _confirmDeleteAll(
+    BuildContext context,
+    WidgetRef ref,
+    int count,
+  ) async {
+    final confirmed = await showConfirmDialog(
+      context,
+      title: 'Tout supprimer ?',
+      message:
+          '${count > 1 ? 'Les $count découpes seront effacées' : 'La découpe sera effacée'} '
+          'de l\'app. Les copies déjà enregistrées dans ta galerie restent.',
+      confirmLabel: 'Tout supprimer',
+    );
+    if (!confirmed) return;
+    HapticFeedback.mediumImpact();
+    await ref.read(imageViewModelProvider.notifier).clearAllImages();
+    if (context.mounted && ref.read(completedImagesProvider).isEmpty) {
+      AppToast.show(context, message: 'Toutes les découpes ont été supprimées');
+    }
+  }
+}
+
+class _CreationGrid extends ConsumerWidget {
+  final List<AppImage> creations;
+
+  const _CreationGrid({required this.creations});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final sections = groupCreationsByDate(creations, DateTime.now());
+    final columns = Breakpoints.isCompact(context) ? 3 : 4;
+
+    return Stack(
+      children: [
+        CustomScrollView(
+          slivers: [
+            for (final section in sections) ...[
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 10),
+                sliver: SliverToBoxAdapter(child: SectionLabel(section.title)),
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                sliver: SliverGrid.builder(
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: columns,
+                    mainAxisSpacing: 8,
+                    crossAxisSpacing: 8,
+                    mainAxisExtent: 112,
+                  ),
+                  itemCount: section.images.length,
+                  itemBuilder: (context, index) {
+                    final image = section.images[index];
+                    return CreationTile(
+                      image: image,
+                      height: 112,
+                      onTap: () => context.pushToCreation(image.id),
+                    );
+                  },
+                ),
+              ),
+            ],
+            // Room for the floating "Nouvelle photo" button.
+            const SliverToBoxAdapter(child: SizedBox(height: 90)),
+          ],
+        ),
+        Positioned(
+          right: 16,
+          bottom: 16,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppRadii.button),
+              boxShadow: [
+                BoxShadow(
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.primary.withValues(alpha: 0.35),
+                  blurRadius: 24,
+                  offset: const Offset(0, 10),
+                ),
+              ],
+            ),
+            child: FilledButton.icon(
+              onPressed: () => startCutout(context, ref, ImageSource.gallery),
+              style: FilledButton.styleFrom(
+                padding: const EdgeInsets.fromLTRB(16, 0, 20, 0),
+              ),
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('Nouvelle photo'),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _EmptyState extends ConsumerWidget {
+  const _EmptyState();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
     return Center(
       child: SingleChildScrollView(
-        padding: EdgeInsets.all(32.w),
+        padding: const EdgeInsets.symmetric(horizontal: 36),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             // An empty sticker slot, waiting for its first cutout.
             SizedBox(
-              width: 120,
-              height: 140,
-              child: CustomPaint(
-                painter: CutLinePainter(color: colorScheme.outline),
-                child: Icon(
-                  Icons.content_cut_rounded,
-                  size: 32,
-                  color: colorScheme.onSurfaceVariant,
-                ),
+              width: 150,
+              height: 120,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Positioned.fill(
+                    child: Opacity(
+                      opacity: 0.55,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(AppRadii.stage),
+                          border: Border.all(
+                            color: colorScheme.primary,
+                            width: 2,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Transform.rotate(
+                    angle: -0.105,
+                    child: const SizedBox(
+                      width: 70,
+                      height: 84,
+                      child: Sticker(outline: 2, child: _Silhouette()),
+                    ),
+                  ),
+                ],
               ),
             ),
-            SizedBox(height: 28.h),
+            const SizedBox(height: 18),
             Text(
-              'Aucune découpe pour l\'instant',
+              'Aucune création pour l\'instant',
               style: theme.textTheme.headlineSmall,
               textAlign: TextAlign.center,
             ),
-            SizedBox(height: 8.h),
+            const SizedBox(height: 12),
             Text(
-              'Choisis une photo : le fond disparaît et ton sujet '
-              'atterrit ici.',
-              style: theme.textTheme.bodyMedium?.copyWith(
+              'Tes découpes apparaîtront ici, prêtes à être partagées.',
+              style: theme.textTheme.bodyLarge?.copyWith(
+                fontSize: 15,
                 color: colorScheme.onSurfaceVariant,
               ),
               textAlign: TextAlign.center,
             ),
-            SizedBox(height: 28.h),
+            const SizedBox(height: 18),
             FilledButton.icon(
-              onPressed: () => context.pushToImagePicker(),
-              icon: const Icon(Icons.add_photo_alternate_outlined),
+              onPressed: () => startCutout(context, ref, ImageSource.gallery),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 56),
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+              ),
+              icon: const Icon(Icons.image_outlined),
               label: const Text('Choisir une photo'),
             ),
           ],
@@ -151,281 +313,13 @@ class GalleryPage extends ConsumerWidget {
       ),
     );
   }
+}
 
-  Widget _buildGalleryGrid(
-    BuildContext context,
-    WidgetRef ref,
-    List<AppImage> images,
-  ) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return GridView.builder(
-          padding: EdgeInsets.fromLTRB(12.w, 8.h, 12.w, 100.h),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: _crossAxisCountFor(constraints.maxWidth),
-            crossAxisSpacing: 4.w,
-            mainAxisSpacing: 4.h,
-            childAspectRatio: 0.8,
-          ),
-          itemCount: images.length,
-          itemBuilder: (context, index) =>
-              _buildStickerTile(context, ref, images[index]),
-        );
-      },
-    );
-  }
+/// The portrait illustration without its background, for the empty slot.
+class _Silhouette extends StatelessWidget {
+  const _Silhouette();
 
-  // 2 columns on phones, more as the grid gets room on tablets/foldables —
-  // otherwise tiles just stretch wider instead of showing more at once.
-  int _crossAxisCountFor(double width) {
-    if (width >= Breakpoints.expanded) return 4;
-    if (width >= Breakpoints.medium) return 3;
-    return 2;
-  }
-
-  // Stickers on a sheet are never perfectly square — a small, stable tilt
-  // per image (derived from its id) makes the grid read as a sticker sheet.
-  double _tiltFor(AppImage image) => ((image.id.hashCode % 5) - 2) * 0.014;
-
-  Widget _buildStickerTile(
-    BuildContext context,
-    WidgetRef ref,
-    AppImage image,
-  ) {
-    final theme = Theme.of(context);
-
-    return Semantics(
-      button: true,
-      label: 'Découpe du ${_formatDate(image.createdAt)}',
-      hint: 'Appui long pour plus d\'options',
-      excludeSemantics: true,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(6),
-        onTap: () => _viewImage(context, image),
-        onLongPress: () {
-          HapticFeedback.mediumImpact();
-          _showImageOptions(context, ref, image);
-        },
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(14.w, 14.w, 14.w, 8.h),
-          child: Column(
-            children: [
-              Expanded(
-                child: Transform.rotate(
-                  angle: _tiltFor(image),
-                  child: Sticker(
-                    outline: 4,
-                    child: _buildImageWidget(context, image),
-                  ),
-                ),
-              ),
-              SizedBox(height: 10.h),
-              Text(
-                _formatDate(image.createdAt),
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  String _formatDate(DateTime date) {
-    final now = DateTime.now();
-    final diff = now.difference(date);
-    if (diff.inDays > 0) {
-      return 'il y a ${diff.inDays} j';
-    } else if (diff.inHours > 0) {
-      return 'il y a ${diff.inHours} h';
-    } else if (diff.inMinutes > 0) {
-      return 'il y a ${diff.inMinutes} min';
-    }
-    return 'à l\'instant';
-  }
-
-  void _viewImage(BuildContext context, AppImage image) {
-    if (image.processedPath != null) {
-      context.pushToResult(
-        originalPath: image.originalPath,
-        processedPath: image.processedPath!,
-        imageId: image.id,
-      );
-    }
-  }
-
-  void _confirmClearAll(BuildContext context, WidgetRef ref) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Tout supprimer ?'),
-        content: const Text(
-          'Toutes tes découpes seront effacées de l\'app. '
-          'Les images déjà enregistrées dans ta galerie restent.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Annuler'),
-          ),
-          FilledButton(
-            onPressed: () {
-              HapticFeedback.mediumImpact();
-              Navigator.of(context).pop();
-              ref.read(imageViewModelProvider.notifier).clearAllImages();
-            },
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
-            ),
-            child: const Text('Supprimer'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _shareMultipleImages(BuildContext context, List<AppImage> images) {
-    if (images.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Aucune découpe à partager')),
-      );
-      return;
-    }
-
-    final imagePaths = images
-        .where((img) => img.processedPath != null)
-        .map((img) => img.processedPath!)
-        .toList();
-
-    if (imagePaths.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Aucune découpe à partager')),
-      );
-      return;
-    }
-
-    ShareBottomSheet.showForGallery(
-      context: context,
-      imagePaths: imagePaths,
-      onShareComplete: () {},
-    );
-  }
-
-  void _showImageOptions(BuildContext context, WidgetRef ref, AppImage image) {
-    final colorScheme = Theme.of(context).colorScheme;
-    showModalBottomSheet(
-      context: context,
-      builder: (sheetContext) => SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.open_in_full_rounded),
-              title: const Text('Ouvrir'),
-              onTap: () {
-                Navigator.of(sheetContext).pop();
-                _viewImage(context, image);
-              },
-            ),
-            if (image.processedPath != null)
-              ListTile(
-                leading: const Icon(Icons.ios_share_rounded),
-                title: const Text('Partager'),
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  ShareBottomSheet.showForSingleImage(
-                    context: context,
-                    imagePath: image.processedPath!,
-                    onShareComplete: () {},
-                  );
-                },
-              ),
-            ListTile(
-              leading: Icon(
-                Icons.delete_outline_rounded,
-                color: colorScheme.error,
-              ),
-              title: Text(
-                'Supprimer',
-                style: TextStyle(color: colorScheme.error),
-              ),
-              onTap: () {
-                Navigator.of(sheetContext).pop();
-                _confirmDeleteSingle(context, ref, image);
-              },
-            ),
-            SizedBox(height: 8.h),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildImageWidget(BuildContext context, AppImage image) {
-    final imagePath = image.processedPath ?? image.originalPath;
-    final file = File(imagePath);
-
-    if (!file.existsSync()) return _buildImagePlaceholder(context);
-
-    return Image.file(
-      file,
-      width: double.infinity,
-      height: double.infinity,
-      fit: BoxFit.contain,
-      cacheWidth: (180 * (ScreenUtil().pixelRatio ?? 1)).round(),
-      errorBuilder: (_, __, ___) => _buildImagePlaceholder(context),
-    );
-  }
-
-  Widget _buildImagePlaceholder(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Center(
-      child: Icon(
-        Icons.broken_image_outlined,
-        size: 32,
-        color: colorScheme.onSurfaceVariant,
-      ),
-    );
-  }
-
-  void _confirmDeleteSingle(
-    BuildContext context,
-    WidgetRef ref,
-    AppImage image,
-  ) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Supprimer cette découpe ?'),
-        content: const Text('Elle sera effacée de l\'app.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Annuler'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              HapticFeedback.mediumImpact();
-              Navigator.of(context).pop();
-              await ref
-                  .read(imageViewModelProvider.notifier)
-                  .deleteImage(image.id);
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Découpe supprimée')),
-                );
-              }
-            },
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
-            ),
-            child: const Text('Supprimer'),
-          ),
-        ],
-      ),
-    );
-  }
+  @override
+  Widget build(BuildContext context) =>
+      const ExcludeSemantics(child: IdFace(background: Colors.transparent));
 }

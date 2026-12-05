@@ -1,11 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The universal "this area is transparent" pattern, tinted from the theme
 /// so it sits quietly on both light and dark surfaces.
 class Checkerboard extends StatelessWidget {
   final double cellSize;
 
-  const Checkerboard({super.key, this.cellSize = 10});
+  const Checkerboard({super.key, this.cellSize = 8});
 
   @override
   Widget build(BuildContext context) {

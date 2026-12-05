@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import '../config/app_config.dart';
 
@@ -27,11 +27,13 @@ class ShareService {
       final shareText = text ?? _getDefaultShareText();
 
       // Partager
-      final result = await Share.shareXFiles(
-        [xFile],
-        text: shareText,
-        subject: subject ?? '${AppConfig.appName} - Image traitée',
-        sharePositionOrigin: sharePositionOrigin,
+      final result = await SharePlus.instance.share(
+        ShareParams(
+          files: [xFile],
+          text: shareText,
+          subject: subject ?? '${AppConfig.appName} - Image traitée',
+          sharePositionOrigin: sharePositionOrigin,
+        ),
       );
 
       debugPrint('✅ Partage réussi: ${result.status}');
@@ -79,11 +81,13 @@ class ShareService {
       final shareText = text ?? _getMultipleImagesShareText(xFiles.length);
 
       // Partager
-      final result = await Share.shareXFiles(
-        xFiles,
-        text: shareText,
-        subject: subject ?? '${AppConfig.appName} - Mes créations',
-        sharePositionOrigin: sharePositionOrigin,
+      final result = await SharePlus.instance.share(
+        ShareParams(
+          files: xFiles,
+          text: shareText,
+          subject: subject ?? '${AppConfig.appName} - Mes créations',
+          sharePositionOrigin: sharePositionOrigin,
+        ),
       );
 
       debugPrint('Partage multiple réussi: ${result.status}');
@@ -109,10 +113,12 @@ class ShareService {
         '📤 Partage texte: ${text.substring(0, text.length > 50 ? 50 : text.length)}...',
       );
 
-      final result = await Share.share(
-        text,
-        subject: subject,
-        sharePositionOrigin: sharePositionOrigin,
+      final result = await SharePlus.instance.share(
+        ShareParams(
+          text: text,
+          subject: subject,
+          sharePositionOrigin: sharePositionOrigin,
+        ),
       );
 
       debugPrint('Partage texte réussi: ${result.status}');

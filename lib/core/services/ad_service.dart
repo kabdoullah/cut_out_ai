@@ -19,6 +19,10 @@ class AdService {
 
   static InterstitialAd? _interstitialAd;
   static bool _isLoadingInterstitial = false;
+  static DateTime? _lastInterstitialAt;
+
+  /// The interstitial shows at most once in this interval.
+  static const interstitialInterval = Duration(minutes: 3);
 
   static Future<void> initialize() async {
     await _requestTrackingAuthorization();
@@ -36,8 +40,7 @@ class AdService {
   static Future<void> _requestTrackingAuthorization() async {
     if (!Platform.isIOS) return;
 
-    final status =
-        await AppTrackingTransparency.trackingAuthorizationStatus;
+    final status = await AppTrackingTransparency.trackingAuthorizationStatus;
     if (status == TrackingStatus.notDetermined) {
       await AppTrackingTransparency.requestTrackingAuthorization();
     }
@@ -57,7 +60,7 @@ class AdService {
     return banner;
   }
 
-  /// Précharge un interstitiel pour un affichage ultérieur via [showInterstitialAd].
+  /// Précharge un interstitiel pour un affichage ultérieur via [showInterstitialIfDue].
   static void preloadInterstitialAd() {
     if (_interstitialAd != null || _isLoadingInterstitial) return;
     _isLoadingInterstitial = true;
@@ -78,8 +81,25 @@ class AdService {
     );
   }
 
+  /// Interstitiel à la sortie du Résultat, au plus une fois toutes les
+  /// [interstitialInterval]. Jamais au moment de l'enregistrement, pendant
+  /// un détourage, dans une feuille ou dans le module Photo d'identité.
+  static void showInterstitialIfDue() {
+    final last = _lastInterstitialAt;
+    if (last != null &&
+        DateTime.now().difference(last) < interstitialInterval) {
+      return;
+    }
+    if (_interstitialAd == null) {
+      preloadInterstitialAd();
+      return;
+    }
+    _lastInterstitialAt = DateTime.now();
+    _showInterstitialAd();
+  }
+
   /// Affiche l'interstitiel préchargé s'il est prêt, puis en précharge un nouveau.
-  static void showInterstitialAd() {
+  static void _showInterstitialAd() {
     final ad = _interstitialAd;
     if (ad == null) {
       preloadInterstitialAd();

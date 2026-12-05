@@ -27,6 +27,12 @@ class GalleryService {
       debugPrint('❌ Erreur sauvegarde galerie: $e');
       if (e is GalleryException) {
         rethrow;
+      } else if (e is GalException) {
+        throw GalleryException(
+          e.type.message,
+          permissionDenied: e.type == GalExceptionType.permissionDenied,
+          storageFull: e.type == GalExceptionType.notEnoughSpace,
+        );
       } else {
         throw GalleryException('Erreur inattendue: $e');
       }
@@ -37,13 +43,14 @@ class GalleryService {
   static Future<bool> saveImageBytesToGallery(
     Uint8List imageBytes, {
     String? name,
+    String extension = 'png',
   }) async {
     try {
       // 1. Vérifier les permissions
       await _ensureGalleryAccess();
 
       // 2. Créer un fichier temporaire
-      final tempFile = await _createTempFile(imageBytes, name);
+      final tempFile = await _createTempFile(imageBytes, name, extension);
 
       // 3. Sauvegarder avec Gal
       await Gal.putImage(tempFile.path, album: 'CutOut AI');
@@ -57,6 +64,12 @@ class GalleryService {
       debugPrint('❌ Erreur sauvegarde galerie (bytes): $e');
       if (e is GalleryException) {
         rethrow;
+      } else if (e is GalException) {
+        throw GalleryException(
+          e.type.message,
+          permissionDenied: e.type == GalExceptionType.permissionDenied,
+          storageFull: e.type == GalExceptionType.notEnoughSpace,
+        );
       } else {
         throw GalleryException('Erreur inattendue: $e');
       }
@@ -67,10 +80,11 @@ class GalleryService {
   static Future<File> _createTempFile(
     Uint8List imageBytes,
     String? name,
+    String extension,
   ) async {
     final tempDir = Directory.systemTemp;
     final fileName = name ?? _generateImageName();
-    final tempFile = File('${tempDir.path}/$fileName.png');
+    final tempFile = File('${tempDir.path}/$fileName.$extension');
 
     await tempFile.writeAsBytes(imageBytes);
     return tempFile;
@@ -80,8 +94,15 @@ class GalleryService {
   // WRITE_EXTERNAL_STORAGE en dessous, accès « ajout seulement » sur iOS.
   // Aucune permission de lecture des médias n'est nécessaire pour écrire.
   static Future<void> _ensureGalleryAccess() async {
-    if (await Gal.hasAccess() || await Gal.requestAccess()) return;
-    throw const GalleryException('Accès à la galerie refusé');
+    // toAlbum: true — les images sont rangées dans l'album « CutOut AI ».
+    if (await Gal.hasPermission(toAlbum: true) ||
+        await Gal.requestPermission(toAlbum: true)) {
+      return;
+    }
+    throw const GalleryException(
+      'Accès à la galerie refusé',
+      permissionDenied: true,
+    );
   }
 
   // Générer un nom unique pour l'image
@@ -94,7 +115,18 @@ class GalleryService {
 // Exception personnalisée pour la galerie
 class GalleryException implements Exception {
   final String message;
-  const GalleryException(this.message);
+
+  /// The user refused the "add to gallery" access: offer the app settings.
+  final bool permissionDenied;
+
+  /// Not enough space left on the device.
+  final bool storageFull;
+
+  const GalleryException(
+    this.message, {
+    this.permissionDenied = false,
+    this.storageFull = false,
+  });
 
   @override
   String toString() => message;

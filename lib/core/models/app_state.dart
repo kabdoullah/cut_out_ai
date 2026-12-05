@@ -1,5 +1,27 @@
 import 'package:equatable/equatable.dart';
+import '../services/background_removal_service.dart';
 import 'app_image.dart';
+
+enum ProcessingFailureKind { tooLarge, failed }
+
+/// Why the last background removal failed, in terms the UI can explain —
+/// never a raw technical message.
+class ProcessingFailure extends Equatable {
+  final ProcessingFailureKind kind;
+
+  /// Size of the rejected photo, for [ProcessingFailureKind.tooLarge].
+  final double? sizeMB;
+
+  const ProcessingFailure.tooLarge(double this.sizeMB)
+    : kind = ProcessingFailureKind.tooLarge;
+
+  const ProcessingFailure.failed()
+    : kind = ProcessingFailureKind.failed,
+      sizeMB = null;
+
+  @override
+  List<Object?> get props => [kind, sizeMB];
+}
 
 // État global de l'application
 class AppState extends Equatable {
@@ -9,12 +31,20 @@ class AppState extends Equatable {
   final AppImage? currentImage; // Image en cours de traitement
   final bool isInitialized; // App initialisée ?
 
+  /// Stage of the removal running on [currentImage].
+  final RemovalStage? processingStage;
+
+  /// Why [currentImage] failed, when it did.
+  final ProcessingFailure? failure;
+
   const AppState({
     this.images = const [],
     this.isLoading = false,
     this.error,
     this.currentImage,
     this.isInitialized = false,
+    this.processingStage,
+    this.failure,
   });
 
   // Méthode copyWith pour créer un nouvel état
@@ -24,8 +54,11 @@ class AppState extends Equatable {
     String? error,
     AppImage? currentImage,
     bool? isInitialized,
+    RemovalStage? processingStage,
+    ProcessingFailure? failure,
     bool clearError = false, // Pour effacer l'erreur
     bool clearCurrentImage = false, // Pour effacer l'image courante
+    bool clearProgress = false, // Efface l'étape et l'échec en cours
   }) {
     return AppState(
       images: images ?? this.images,
@@ -35,6 +68,10 @@ class AppState extends Equatable {
           ? null
           : (currentImage ?? this.currentImage),
       isInitialized: isInitialized ?? this.isInitialized,
+      processingStage: clearProgress
+          ? processingStage
+          : (processingStage ?? this.processingStage),
+      failure: clearProgress ? failure : (failure ?? this.failure),
     );
   }
 
@@ -53,6 +90,8 @@ class AppState extends Equatable {
     error,
     currentImage,
     isInitialized,
+    processingStage,
+    failure,
   ];
 
   // Statistiques rapides
@@ -102,9 +141,12 @@ extension AppStateExtensions on AppState {
     final image = images.firstWhere((img) => img.id == imageId);
     final processingImage = image.copyWith(status: AppImageStatus.processing);
 
-    return updateImage(
-      processingImage,
-    ).copyWith(isLoading: true, clearError: true);
+    return updateImage(processingImage).copyWith(
+      isLoading: true,
+      clearError: true,
+      clearProgress: true,
+      processingStage: RemovalStage.preparing,
+    );
   }
 
   // Marquer une image comme terminée avec succès
@@ -117,17 +159,18 @@ extension AppStateExtensions on AppState {
 
     return updateImage(
       completedImage,
-    ).copyWith(isLoading: false, clearError: true);
+    ).copyWith(isLoading: false, clearError: true, clearProgress: true);
   }
 
-  // Marquer une image comme échouée
-  AppState failProcessing(String imageId, String errorMessage) {
+  // Marquer une image comme échouée. L'échec est expliqué par l'écran de
+  // détourage, pas par le message d'erreur global.
+  AppState failProcessing(String imageId, ProcessingFailure failure) {
     final image = images.firstWhere((img) => img.id == imageId);
     final failedImage = image.copyWith(status: AppImageStatus.failed);
 
     return updateImage(
       failedImage,
-    ).copyWith(isLoading: false, error: errorMessage);
+    ).copyWith(isLoading: false, clearProgress: true, failure: failure);
   }
 
   // Effacer toutes les images

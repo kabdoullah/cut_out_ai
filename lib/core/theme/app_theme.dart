@@ -1,5 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+
+import 'app_palette.dart';
 
 /// "Atelier de découpe" theme: the app is a cutting desk. Pages sit on a
 /// gridded cutting mat, content sits on paper sheets, and cutouts are shown
@@ -8,7 +10,7 @@ class AppTheme {
   // Brand
   static const Color primaryViolet = Color(0xFF7C3AED);
   static const Color primaryVioletLight = Color(0xFFA78BFA);
-  static const Color errorRed = Color(0xFFDC2626);
+  static const Color errorRed = Color(0xFFB91C1C);
 
   // Typefaces — one family (Bricolage Grotesque) at two optical sizes.
   static const String textFont = 'Bricolage';
@@ -47,7 +49,7 @@ class AppTheme {
     surfaceContainerHighest: Color(0xFFE4DFEE),
     error: errorRed,
     onError: Colors.white,
-    errorContainer: Color(0xFFFDE2E2),
+    errorContainer: Color(0xFFFEE2E2),
     onErrorContainer: Color(0xFF7F1D1D),
     outline: _lightOutline,
     outlineVariant: Color(0xFFE6E1EF),
@@ -61,7 +63,7 @@ class AppTheme {
   static const ColorScheme _brandDarkScheme = ColorScheme.dark(
     primary: primaryVioletLight,
     onPrimary: Color(0xFF1D0B45),
-    primaryContainer: Color(0xFF4C1D95),
+    primaryContainer: Color(0xFF3B2470),
     onPrimaryContainer: Color(0xFFEDE6FE),
     secondary: Color(0xFFA9A1BD),
     onSecondary: _darkMat,
@@ -92,27 +94,43 @@ class AppTheme {
   /// `DynamicColorBuilder`) to theme the app from the system wallpaper
   /// (Material You) instead of the brand palette.
   static ThemeData light([ColorScheme? dynamicScheme]) {
-    if (dynamicScheme == null) return _build(_brandLightScheme, _lightMat);
-    return _build(dynamicScheme, dynamicScheme.surfaceContainerHigh);
+    if (dynamicScheme == null) {
+      return _build(_brandLightScheme, AppPalette.light);
+    }
+    final mat = dynamicScheme.surfaceContainerHigh;
+    return _build(
+      dynamicScheme,
+      AppPalette.light.harmonizedWith(dynamicScheme, mat),
+    );
   }
 
   /// Dark theme. Pass a harmonized dynamic [ColorScheme] (e.g. from
   /// `DynamicColorBuilder`) to theme the app from the system wallpaper
   /// (Material You) instead of the brand palette.
   static ThemeData dark([ColorScheme? dynamicScheme]) {
-    if (dynamicScheme == null) return _build(_brandDarkScheme, _darkMat);
-    return _build(dynamicScheme, dynamicScheme.surfaceContainerLowest);
+    if (dynamicScheme == null) {
+      return _build(_brandDarkScheme, AppPalette.dark);
+    }
+    final mat = dynamicScheme.surfaceContainerLowest;
+    return _build(
+      dynamicScheme,
+      AppPalette.dark.harmonizedWith(dynamicScheme, mat),
+    );
   }
 
-  static TextStyle _display(double size, double tracking, Color color) =>
-      TextStyle(
-        fontFamily: displayFont,
-        fontSize: size,
-        fontWeight: FontWeight.w800,
-        letterSpacing: tracking,
-        height: 0.98,
-        color: color,
-      );
+  static TextStyle _display(
+    double size,
+    double tracking,
+    Color color, {
+    double height = 0.98,
+  }) => TextStyle(
+    fontFamily: displayFont,
+    fontSize: size,
+    fontWeight: FontWeight.w800,
+    letterSpacing: tracking,
+    height: height,
+    color: color,
+  );
 
   static TextStyle _text(
     double size,
@@ -132,32 +150,39 @@ class AppTheme {
   // Modular scale ~1.25 from a 16px body.
   static TextTheme _textTheme(Color color) {
     return TextTheme(
-      displayLarge: _display(56, -2.0, color),
-      displayMedium: _display(48, -1.6, color),
-      displaySmall: _display(38, -1.2, color),
-      headlineLarge: _display(32, -0.9, color),
-      headlineMedium: _display(28, -0.7, color),
+      // Display · 52/1.0 · 800 (Studio uses 44).
+      displayLarge: _display(52, -1.04, color),
+      displayMedium: _display(44, -0.88, color),
+      displaySmall: _display(36, -0.72, color),
+      // Titre 1 · 28/1.15 · 800.
+      headlineLarge: _display(28, -0.28, color, height: 1.15),
+      headlineMedium: _display(26, -0.26, color, height: 1.15),
+      // Titre 2 · 22/1.2 · 700.
       headlineSmall: _text(22, FontWeight.w700, color, height: 1.2),
       titleLarge: _text(19, FontWeight.w700, color, height: 1.25),
-      titleMedium: _text(16, FontWeight.w600, color, height: 1.3),
+      // Titre 3 · 17/1.3 · 700.
+      titleMedium: _text(17, FontWeight.w700, color, height: 1.3),
       titleSmall: _text(14, FontWeight.w600, color, height: 1.3),
       bodyLarge: _text(16, FontWeight.w400, color, height: 1.5),
       bodyMedium: _text(14, FontWeight.w400, color),
       bodySmall: _text(12.5, FontWeight.w400, color, height: 1.4),
       labelLarge: _text(15, FontWeight.w600, color, height: 1.2),
       labelMedium: _text(13, FontWeight.w500, color, height: 1.2),
-      labelSmall: _text(11.5, FontWeight.w500, color, height: 1.2),
+      // Légende · 12/1.3 · 600.
+      labelSmall: _text(12, FontWeight.w600, color, height: 1.3),
     );
   }
 
-  static ThemeData _build(ColorScheme colorScheme, Color mat) {
+  static ThemeData _build(ColorScheme colorScheme, AppPalette palette) {
     final isDark = colorScheme.brightness == Brightness.dark;
+    final mat = palette.mat;
     final textTheme = _textTheme(colorScheme.onSurface);
+    // Buttons: 52 high (56 at the bottom of a screen), radius 16.
     const buttonShape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.all(Radius.circular(10)),
+      borderRadius: BorderRadius.all(Radius.circular(AppRadii.button)),
     );
     const buttonPadding = EdgeInsets.symmetric(horizontal: 20, vertical: 14);
-    final buttonText = textTheme.labelLarge;
+    final buttonText = _text(16, FontWeight.w700, colorScheme.onSurface);
 
     return ThemeData(
       useMaterial3: true,
@@ -166,6 +191,7 @@ class AppTheme {
       fontFamily: textFont,
       textTheme: textTheme,
       scaffoldBackgroundColor: mat,
+      extensions: [palette],
       appBarTheme: AppBarTheme(
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -186,14 +212,14 @@ class AppTheme {
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: const BorderRadius.all(Radius.circular(6)),
+          borderRadius: const BorderRadius.all(Radius.circular(AppRadii.card)),
           side: BorderSide(color: colorScheme.outline),
         ),
         color: colorScheme.surface,
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: const Size(64, 54),
+          minimumSize: const Size(64, 52),
           padding: buttonPadding,
           shape: buttonShape,
           textStyle: buttonText,
@@ -202,7 +228,7 @@ class AppTheme {
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           elevation: 0,
-          minimumSize: const Size(64, 54),
+          minimumSize: const Size(64, 52),
           padding: buttonPadding,
           shape: buttonShape,
           textStyle: buttonText,
@@ -210,31 +236,35 @@ class AppTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          minimumSize: const Size(64, 48),
+          minimumSize: const Size(64, 52),
           padding: buttonPadding,
           shape: buttonShape,
           foregroundColor: colorScheme.onSurface,
           backgroundColor: colorScheme.surface,
           side: BorderSide(color: colorScheme.outline),
-          textStyle: buttonText,
+          textStyle: buttonText.copyWith(fontWeight: FontWeight.w600),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(shape: buttonShape, textStyle: buttonText),
+        style: TextButton.styleFrom(
+          minimumSize: const Size(44, 48),
+          shape: buttonShape,
+          textStyle: buttonText.copyWith(fontSize: 15.5),
+        ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: colorScheme.surface,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppRadii.field),
           borderSide: BorderSide(color: colorScheme.outline),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppRadii.field),
           borderSide: BorderSide(color: colorScheme.outline),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppRadii.field),
           borderSide: BorderSide(color: colorScheme.primary, width: 2),
         ),
       ),
@@ -256,7 +286,7 @@ class AppTheme {
         color: colorScheme.surface,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppRadii.field),
           side: BorderSide(color: colorScheme.outline),
         ),
         textStyle: textTheme.bodyMedium,
@@ -270,17 +300,28 @@ class AppTheme {
         color: colorScheme.primary,
         linearTrackColor: colorScheme.outline,
       ),
+      // Toast: always the dark "ink" bar, in both themes (see AppToast).
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        backgroundColor: colorScheme.inverseSurface,
-        contentTextStyle: textTheme.bodyMedium?.copyWith(
-          color: colorScheme.onInverseSurface,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadii.button),
         ),
-        actionTextColor: colorScheme.inversePrimary,
+        backgroundColor: _lightInk,
+        contentTextStyle: _text(14, FontWeight.w600, _darkInk, height: 1.35),
+        actionTextColor: Colors.white,
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: const WidgetStatePropertyAll(Colors.white),
+        trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+        trackColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? colorScheme.primary
+              : colorScheme.outline,
+        ),
       ),
       dialogTheme: DialogThemeData(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         elevation: 0,
         backgroundColor: colorScheme.surface,
         surfaceTintColor: Colors.transparent,
@@ -293,10 +334,13 @@ class AppTheme {
         backgroundColor: colorScheme.surface,
         surfaceTintColor: Colors.transparent,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppRadii.sheet),
+          ),
         ),
-        showDragHandle: true,
-        dragHandleColor: colorScheme.outline,
+        // AppSheet draws its own handle.
+        showDragHandle: false,
+        modalBarrierColor: palette.scrim,
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: colorScheme.primary,

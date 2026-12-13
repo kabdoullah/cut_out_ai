@@ -167,10 +167,10 @@
             <!-- Version Française -->
             <div id="content-fr" class="lang-content active">
                 <h2>Politique de Confidentialité</h2>
-                <p><strong>Dernière mise à jour : 12 octobre 2025</strong></p>
+                <p><strong>Dernière mise à jour : 13 décembre 2026</strong></p>
 
                 <div class="highlight-box">
-                    <strong>En résumé :</strong> CutOut AI ne collecte aucune donnée personnelle identifiable. Toutes vos images sont stockées localement sur votre appareil. Nous utilisons l'API Remove.bg uniquement pour traiter vos images et supprimer leur arrière-plan.
+                    <strong>En résumé :</strong> Vos photos sont traitées et stockées uniquement sur votre appareil : elles ne sont jamais envoyées sur Internet. La version Android affiche des publicités Google AdMob, qui utilisent certaines données techniques (section 3.3). La version iOS n'affiche aucune publicité.
                 </div>
 
                 <h2>1. Introduction</h2>
@@ -200,32 +200,27 @@
                 <ul>
                     <li>Vos préférences de thème (mode clair/sombre)</li>
                     <li>Les métadonnées de vos images traitées (dates, statuts)</li>
+                    <li>Vos choix pour une photo d'identité en cours (Android)</li>
                 </ul>
                 <p>Ces données sont stockées en local et ne sont jamais transmises à des serveurs externes.</p>
 
                 <h3>2.3 Données que Nous NE Collectons PAS</h3>
+                <p>Le développeur de CutOut AI ne reçoit lui-même :</p>
                 <ul>
                     <li>Aucune donnée personnelle identifiable (nom, email, téléphone)</li>
                     <li>Aucune donnée de localisation</li>
-                    <li>Aucune donnée de navigation ou d'utilisation</li>
-                    <li>Aucun cookie ou tracker</li>
-                    <li>Aucune donnée analytique</li>
+                    <li>Aucune photo</li>
+                    <li>Aucune statistique d'utilisation</li>
                 </ul>
 
                 <h2>3. Utilisation des Données</h2>
 
-                <h3>3.1 Traitement des Images via Remove.bg</h3>
+                <h3>3.1 Traitement des Images sur l'Appareil</h3>
                 <p>
-                    Pour supprimer l'arrière-plan de vos photos, nous utilisons l'API Remove.bg (service tiers). Lorsque vous traitez une image :
+                    La suppression de l'arrière-plan est effectuée par un modèle d'intelligence artificielle intégré à l'application. Le traitement a lieu entièrement sur votre appareil, sans connexion Internet. Aucune image n'est envoyée à un serveur.
                 </p>
-                <ul>
-                    <li>Votre image est envoyée de manière sécurisée (HTTPS) aux serveurs de Remove.bg</li>
-                    <li>Remove.bg traite l'image et supprime l'arrière-plan</li>
-                    <li>L'image traitée est renvoyée à l'application</li>
-                    <li>L'image est ensuite stockée localement sur votre appareil</li>
-                </ul>
                 <p>
-                    <strong>Note :</strong> Remove.bg a sa propre politique de confidentialité. Selon leur documentation, les images sont traitées et ne sont pas conservées de manière permanente. Consultez la politique de Remove.bg pour plus d'informations : <a href="https://www.remove.bg/privacy" target="_blank">https://www.remove.bg/privacy</a>
+                    <strong>Photo d'identité (Android) :</strong> la position du visage, son inclinaison et l'ouverture des yeux sont analysées sur l'appareil avec Google ML Kit, pour cadrer et contrôler la photo. Cette analyse ne sert pas à identifier une personne et n'est pas conservée. ML Kit peut transmettre à Google des mesures techniques de fonctionnement (modèle d'appareil, performances), jamais la photo : <a href="https://developers.google.com/ml-kit/terms" target="_blank">conditions de ML Kit</a>.
                 </p>
 
                 <h3>3.2 Stockage Local</h3>
@@ -234,8 +229,16 @@
                 </p>
                 <ul>
                     <li>Le système de fichiers local de votre appareil</li>
-                    <li>SharedPreferences (Android) pour les paramètres</li>
+                    <li>Le stockage des préférences du système (SharedPreferences sur Android, UserDefaults sur iOS)</li>
                 </ul>
+
+                <h3>3.3 Publicité (Android uniquement)</h3>
+                <p>
+                    La version Android affiche des publicités fournies par Google AdMob. Pour les diffuser et les mesurer, Google peut collecter l'identifiant publicitaire de l'appareil, l'adresse IP (dont peut être déduite une localisation approximative), des informations techniques sur l'appareil et les interactions avec les publicités. Vos photos ne sont jamais transmises.
+                </p>
+                <p>
+                    Vous pouvez supprimer ou réinitialiser l'identifiant publicitaire dans les réglages Android. En savoir plus : <a href="https://policies.google.com/technologies/partner-sites" target="_blank">utilisation des données par Google</a>.
+                </p>
 
                 <h2>4. Permissions Requises</h2>
                 <p>
@@ -252,24 +255,22 @@
                     Permet de :
                 </p>
                 <ul>
-                    <li>Sélectionner des images existantes depuis votre galerie</li>
-                    <li>Sauvegarder les images traitées sur votre appareil</li>
-                    <li>Lire et écrire les fichiers d'images</li>
+                    <li>Choisir une image, par le sélecteur de photos du système</li>
+                    <li>Enregistrer les images traitées dans votre galerie, à votre demande</li>
                 </ul>
 
                 <h3>4.3 Internet</h3>
                 <p>
-                    Permet de communiquer avec l'API Remove.bg pour traiter les images. Sans connexion Internet, l'application ne peut pas fonctionner.
+                    Sert uniquement à afficher les publicités (Android) et à ouvrir les liens externes. Le détourage fonctionne sans connexion Internet.
                 </p>
 
                 <h2>5. Partage des Données</h2>
                 <p>
-                    Nous ne partageons, ne vendons, ni ne louons vos données personnelles à des tiers. La seule transmission de données est l'envoi d'images à Remove.bg pour traitement, comme décrit dans la section 3.1.
+                    Vos photos ne sont partagées que si vous le décidez, avec les fonctions de partage de l'application. Les seules données transmises à un tiers sont celles décrites aux sections 3.1 et 3.3, collectées par Google sur Android.
                 </p>
 
                 <h2>6. Sécurité des Données</h2>
                 <ul>
-                    <li>Toutes les communications avec Remove.bg sont chiffrées via HTTPS</li>
                     <li>Les images sont stockées localement sur votre appareil avec les protections natives du système d'exploitation</li>
                     <li>Nous n'avons aucun accès à vos images ou données stockées localement</li>
                 </ul>
@@ -286,12 +287,13 @@
 
                 <h2>8. Conformité RGPD</h2>
                 <p>
-                    CutOut AI est conforme au Règlement Général sur la Protection des Données (RGPD) :
+                    Au regard du Règlement Général sur la Protection des Données (RGPD) :
                 </p>
                 <ul>
-                    <li>Nous ne collectons pas de données personnelles identifiables</li>
-                    <li>Le traitement des images est basé sur votre consentement (utilisation volontaire de l'app)</li>
-                    <li>Vous avez un contrôle total sur vos données (stockage local)</li>
+                    <li>Le développeur ne reçoit aucune de vos données personnelles</li>
+                    <li>Sur Android, Google traite les données publicitaires décrites à la section 3.3</li>
+                    <li>Les images sont traitées sur votre appareil, à votre demande</li>
+                    <li>Vous gardez le contrôle de vos images (stockage local)</li>
                     <li>Nous appliquons le principe de minimisation des données</li>
                 </ul>
 
@@ -306,24 +308,24 @@
                         Pour toute question concernant cette politique de confidentialité ou l'utilisation de vos données, contactez-nous :
                     </p>
                     <p>
-                        <strong>Email :</strong> <a href="mailto:abdoulaye@cutoutai.com">abdoulaye@cutoutai.com</a><br>
+                        <strong>Email :</strong> <a href="mailto:abdoullahcoulibaly2@gmail.com">abdoullahcoulibaly2@gmail.com</a><br>
                         <strong>Application :</strong> CutOut AI<br>
                         <strong>Développeur :</strong> Abdoulaye
                     </p>
                 </div>
 
                 <div class="last-updated">
-                    <p>Document mis à jour le 12 octobre 2025</p>
+                    <p>Document mis à jour le 13 décembre 2026</p>
                 </div>
             </div>
 
             <!-- English Version -->
             <div id="content-en" class="lang-content">
                 <h2>Privacy Policy</h2>
-                <p><strong>Last Updated: October 12, 2025</strong></p>
+                <p><strong>Last Updated: December 13, 2026</strong></p>
 
                 <div class="highlight-box">
-                    <strong>In Short:</strong> CutOut AI does not collect any personally identifiable information. All your images are stored locally on your device. We only use the Remove.bg API to process your images and remove their background.
+                    <strong>In Short:</strong> Your photos are processed and stored only on your device: they are never sent over the Internet. The Android version shows Google AdMob ads, which use some technical data (section 3.3). The iOS version shows no ads.
                 </div>
 
                 <h2>1. Introduction</h2>
@@ -353,32 +355,27 @@
                 <ul>
                     <li>Your theme preferences (light/dark mode)</li>
                     <li>Metadata of your processed images (dates, statuses)</li>
+                    <li>Your choices for an ID photo in progress (Android)</li>
                 </ul>
                 <p>This data is stored locally and never transmitted to external servers.</p>
 
                 <h3>2.3 Data We DO NOT Collect</h3>
+                <p>The developer of CutOut AI does not receive:</p>
                 <ul>
-                    <li>No personally identifiable information (name, email, phone)</li>
-                    <li>No location data</li>
-                    <li>No browsing or usage data</li>
-                    <li>No cookies or trackers</li>
-                    <li>No analytics data</li>
+                    <li>Any personally identifiable information (name, email, phone)</li>
+                    <li>Any location data</li>
+                    <li>Any photo</li>
+                    <li>Any usage statistics</li>
                 </ul>
 
                 <h2>3. Data Usage</h2>
 
-                <h3>3.1 Image Processing via Remove.bg</h3>
+                <h3>3.1 On-Device Image Processing</h3>
                 <p>
-                    To remove backgrounds from your photos, we use the Remove.bg API (third-party service). When you process an image:
+                    Backgrounds are removed by an artificial intelligence model built into the app. Processing happens entirely on your device, without an Internet connection. No image is sent to a server.
                 </p>
-                <ul>
-                    <li>Your image is sent securely (HTTPS) to Remove.bg servers</li>
-                    <li>Remove.bg processes the image and removes the background</li>
-                    <li>The processed image is sent back to the application</li>
-                    <li>The image is then stored locally on your device</li>
-                </ul>
                 <p>
-                    <strong>Note:</strong> Remove.bg has its own privacy policy. According to their documentation, images are processed and not permanently stored. Check Remove.bg's policy for more information: <a href="https://www.remove.bg/privacy" target="_blank">https://www.remove.bg/privacy</a>
+                    <strong>ID photo (Android):</strong> the position and tilt of the face and whether the eyes are open are analyzed on the device with Google ML Kit, to frame and check the photo. This analysis is not used to identify anyone and is not kept. ML Kit may send Google technical metrics (device model, performance), never the photo: <a href="https://developers.google.com/ml-kit/terms" target="_blank">ML Kit terms</a>.
                 </p>
 
                 <h3>3.2 Local Storage</h3>
@@ -387,8 +384,16 @@
                 </p>
                 <ul>
                     <li>Your device's local file system</li>
-                    <li>SharedPreferences (Android) for settings</li>
+                    <li>The system's preference storage (SharedPreferences on Android, UserDefaults on iOS)</li>
                 </ul>
+
+                <h3>3.3 Advertising (Android only)</h3>
+                <p>
+                    The Android version shows ads provided by Google AdMob. To serve and measure them, Google may collect the device's advertising ID, IP address (from which an approximate location may be derived), technical device information and interactions with ads. Your photos are never transmitted.
+                </p>
+                <p>
+                    You can delete or reset the advertising ID in Android settings. Learn more: <a href="https://policies.google.com/technologies/partner-sites" target="_blank">how Google uses data</a>.
+                </p>
 
                 <h2>4. Required Permissions</h2>
                 <p>
@@ -405,24 +410,22 @@
                     Allows to:
                 </p>
                 <ul>
-                    <li>Select existing images from your gallery</li>
-                    <li>Save processed images on your device</li>
-                    <li>Read and write image files</li>
+                    <li>Choose an image, through the system photo picker</li>
+                    <li>Save processed images to your gallery, at your request</li>
                 </ul>
 
                 <h3>4.3 Internet</h3>
                 <p>
-                    Allows communication with the Remove.bg API to process images. Without Internet connection, the app cannot function.
+                    Only used to show ads (Android) and open external links. Background removal works without an Internet connection.
                 </p>
 
                 <h2>5. Data Sharing</h2>
                 <p>
-                    We do not share, sell, or rent your personal data to third parties. The only data transmission is sending images to Remove.bg for processing, as described in section 3.1.
+                    Your photos are shared only when you choose to, with the app's sharing features. The only data sent to a third party is described in sections 3.1 and 3.3 and is collected by Google on Android.
                 </p>
 
                 <h2>6. Data Security</h2>
                 <ul>
-                    <li>All communications with Remove.bg are encrypted via HTTPS</li>
                     <li>Images are stored locally on your device with native OS protections</li>
                     <li>We have no access to your images or locally stored data</li>
                 </ul>
@@ -439,12 +442,13 @@
 
                 <h2>8. GDPR Compliance</h2>
                 <p>
-                    CutOut AI complies with the General Data Protection Regulation (GDPR):
+                    Regarding the General Data Protection Regulation (GDPR):
                 </p>
                 <ul>
-                    <li>We do not collect personally identifiable information</li>
-                    <li>Image processing is based on your consent (voluntary app usage)</li>
-                    <li>You have complete control over your data (local storage)</li>
+                    <li>The developer receives none of your personal data</li>
+                    <li>On Android, Google processes the advertising data described in section 3.3</li>
+                    <li>Images are processed on your device, at your request</li>
+                    <li>You stay in control of your images (local storage)</li>
                     <li>We apply the principle of data minimization</li>
                 </ul>
 
@@ -459,14 +463,14 @@
                         For any questions regarding this privacy policy or the use of your data, contact us:
                     </p>
                     <p>
-                        <strong>Email:</strong> <a href="mailto:abdoullahcoulibaly@gmail.com">abdoulaye@cutoutai.com</a><br>
+                        <strong>Email:</strong> <a href="mailto:abdoullahcoulibaly2@gmail.com">abdoullahcoulibaly2@gmail.com</a><br>
                         <strong>Application:</strong> CutOut AI<br>
                         <strong>Developer:</strong> Abdoulaye Kemogoha Coulibaly
                     </p>
                 </div>
 
                 <div class="last-updated">
-                    <p>Document updated on October 12, 2025</p>
+                    <p>Document updated on December 13, 2026</p>
                 </div>
             </div>
         </div>

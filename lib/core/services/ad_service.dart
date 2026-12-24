@@ -9,7 +9,7 @@ import '../config/app_config.dart';
 // ID de l'appareil de dev — enregistré comme "test device" pour recevoir des
 // pubs test garanties pendant le développement (un compte AdMob neuf a 0 fill
 // réel les premiers jours). Google logue cet ID au premier lancement.
-const _devTestDeviceId = 'BEED6A06B5806B8E1EF12A4927B7E09D';
+const _devTestDeviceId = '0B333FCAF0E527DEF77864FF681146AF';
 
 /// Gère le SDK Google Mobile Ads: init, et cycle de vie des interstitiels.
 /// Les banners se créent directement via [AdService.createBannerAd] et vivent
@@ -24,7 +24,17 @@ class AdService {
   /// The interstitial shows at most once in this interval.
   static const interstitialInterval = Duration(minutes: 3);
 
-  static Future<void> initialize() async {
+  static Future<void>? _ready;
+
+  /// Completes once the SDK is initialized. Started by [initialize]; ads are
+  /// only requested after it, never before the first frame.
+  static Future<void> get ready => _ready ?? initialize();
+
+  /// Starts the SDK in the background. Not awaited at launch: it waits on the
+  /// network (up to ~10 s), and the app must not wait with it.
+  static Future<void> initialize() => _ready ??= _initialize();
+
+  static Future<void> _initialize() async {
     await _requestTrackingAuthorization();
     await MobileAds.instance.initialize();
 
@@ -64,7 +74,15 @@ class AdService {
   static void preloadInterstitialAd() {
     if (_interstitialAd != null || _isLoadingInterstitial) return;
     _isLoadingInterstitial = true;
+    ready.then(
+      (_) => _loadInterstitial(),
+      onError: (_) {
+        _isLoadingInterstitial = false;
+      },
+    );
+  }
 
+  static void _loadInterstitial() {
     InterstitialAd.load(
       adUnitId: AppConfig.interstitialAdUnitId,
       request: const AdRequest(),

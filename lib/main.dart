@@ -14,9 +14,11 @@ import 'features/theme/providers/theme_provider.dart' as custom_theme;
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await LocalMlBackgroundRemovalService.initialize();
-  await AdService.initialize();
-  AdService.preloadInterstitialAd();
   runApp(const ProviderScope(child: MyApp()));
+  // After the first frame is scheduled: AdMob waits on the network and must
+  // not hold the launch (it took ~10 s before the app showed).
+  AdService.initialize();
+  AdService.preloadInterstitialAd();
 }
 
 class MyApp extends ConsumerWidget {
